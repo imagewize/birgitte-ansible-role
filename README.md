@@ -146,6 +146,21 @@ provider translation (OpenAI-compatible APIs only, such as Mistral), and
 `nginx -T` prints the key, so treat its output as secret. Use `litellm` (the
 default) if you need those.
 
+**Check the proxy after provisioning.** Send one tiny request through the
+loopback listener on the server (about 20 tokens of upstream quota); the proxy
+adds the key, so the request carries none:
+
+```bash
+ssh web@<host> "curl -s -m 30 -w '\nHTTP %{http_code}\n' -X POST \
+  http://127.0.0.1:4000/chat/completions -H 'Content-Type: application/json' \
+  -d '{\"model\":\"<birgitte_api_model>\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":5}'"
+```
+
+`HTTP 200` with a completion means the key and model id work. `401` means the
+key is wrong or empty; `404` or a model error means `birgitte_api_model` is not
+a real id for the upstream. With `litellm` the same call works, using the alias
+in `birgitte_api_model`.
+
 ### Securing the proxy
 
 - The agent only talks to a loopback URL and sends no auth header, so the
