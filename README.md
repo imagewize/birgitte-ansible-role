@@ -206,7 +206,7 @@ See `defaults/main.yml` — every `config.yaml` section is templated from a
 the attack-replay verification in birgitte's `docs/ROADMAP.md` (Phase 4).
 
 The birgitte package source defaults to the git repo **pinned to a release tag**
-(`birgitte_pip_spec`, currently `@v0.2.0`); switch it to `birgitte==<version>`
+(`birgitte_pip_spec`, currently `@v0.2.1`); switch it to `birgitte==<version>`
 once the package is on PyPI. The rendered config is validated with
 `birgitte check` before it replaces the live one, so a bad value fails the
 provision instead of crash-looping the service.
