@@ -183,6 +183,35 @@ loop, and the journal says why. `/etc/birgitte` and `/var/lib/birgitte` are
 rendered config. While `birgitte_enforcement_mode` is `dry-run` the agent logs
 verdicts but blocks nothing.
 
+**Prove the whole pipeline once after provisioning** (safe in `dry-run`). Follow
+the verdict and enforcement events on the server, keeping the noisy per-request
+lines out:
+
+```bash
+sudo journalctl -u birgitte -f | grep -E '"type":"(verdict|enforcement)"'
+```
+
+Then, from another machine, send five scanner-looking requests (use your site):
+
+```bash
+for p in "/admin/config.php?id=1'%20OR%20'1'='1" "/wp-login.php?x=1%20UNION%20SELECT%201,2,3" \
+         "/phpmyadmin/index.php" "/.env" "/admin/config.php?id=2'%20AND%20SLEEP(5)--"; do
+  curl -s -o /dev/null -A 'sqlmap/1.7.5' "https://<site>$p"
+done
+```
+
+About a minute later (the triage window) the journal should show a `verdict`
+(`"verdict":"block"`) and an `enforcement` event with `"mode":"dry-run"` and a
+`would_run` nftables command, and `sudo tail /var/lib/birgitte/audit.log` should
+hold the same entry. `birgitte enforce --action list` reports "no firewall
+state" in dry-run; that is expected. Offenders in the verdict are hashed
+(`h:...`); the enforcement event carries the real address. On a dual-stack
+client curl may use IPv6 while "what is my IP" reports IPv4, so read the address
+from the logged request lines. If your address is on `ip_whitelist` it is
+spared and you will see no enforcement. Details, expected output and
+troubleshooting: [OPERATIONS.md](https://github.com/imagewize/birgitte/blob/main/docs/OPERATIONS.md)
+in the agent repo.
+
 ### Securing the proxy
 
 - The agent only talks to a loopback URL and sends no auth header, so the
