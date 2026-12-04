@@ -100,6 +100,14 @@ birgitte_api_price_per_million_tokens: <price>     # from Mistral's pricing page
 birgitte_spend_cap_usd_monthly: 10
 ```
 
+> **On Trellis, prefer the nginx proxy** ([below](#lighter-proxy-nginx-instead-of-litellm)).
+> The LiteLLM proxy is pip-installed into the system Python, and on Ubuntu/Debian
+> `litellm[proxy]` needs a newer PyYAML than the apt-managed `python3-yaml`, so the
+> install fails with `Cannot uninstall PyYAML ... The package was installed by
+> debian` (seen on Trellis, Ubuntu 24.04). The nginx proxy needs no pip install,
+> no extra service and no extra RAM, and Trellis already runs nginx. Use LiteLLM
+> only if you need model aliasing or a non-OpenAI-compatible provider.
+
 Put the Mistral recipe in `group_vars/production/birgitte.yml` for small
 servers and keep the local one for boxes with headroom; the two can differ per
 environment. `birgitte_gateway_mode: hybrid` (local first, API for uncertain
@@ -120,6 +128,13 @@ birgitte_nginx_upstream: https://api.mistral.ai   # default; any OpenAI-compatib
 birgitte_proxy_api_key: !vault |
   $ANSIBLE_VAULT;...
 ```
+
+Define `birgitte_proxy_api_key` from a **top-level** vault variable in
+`group_vars/<env>/vault.yml`, e.g. `vault_birgitte_proxy_api_key` referenced as
+`birgitte_proxy_api_key: "{{ vault_birgitte_proxy_api_key }}"`. Do not nest it
+under `vault_wordpress_sites.<site>.env` next to the other keys: it then resolves
+to empty (the provision stops with the hidden "refuse an API proxy without an
+upstream key" assertion) and Trellis would also write it into the site's `.env`.
 
 The role writes `sites-enabled/birgitte-proxy.conf` (root, 0600): a server block
 on `127.0.0.1:4000` that accepts only `POST /chat/completions`, forwards it to
