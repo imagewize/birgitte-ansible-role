@@ -10,6 +10,15 @@
     quiet: true
   no_log: true
 
+- name: birgitte | refuse a non-loopback proxy bind
+  ansible.builtin.assert:
+    that: birgitte_proxy_bind in ['127.0.0.1', 'localhost', '::1']
+    fail_msg: >-
+      birgitte_proxy_bind must be a loopback address. The proxy has no auth in
+      front of it (the agent holds no key to send), so exposing it would let
+      anyone who can reach the port spend the upstream quota.
+    quiet: true
+
 - name: birgitte | create proxy group + user
   ansible.builtin.group:
     name: "{{ birgitte_proxy_group }}"

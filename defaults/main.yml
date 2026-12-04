@@ -58,6 +58,9 @@ birgitte_proxy_user: birgitte-proxy
 birgitte_proxy_group: birgitte-proxy
 birgitte_proxy_config_file: "{{ birgitte_config_dir }}/litellm.yaml"
 birgitte_proxy_port: 4000
+# LiteLLM listens on 0.0.0.0 unless told otherwise; the agent only ever talks
+# to loopback (and sends no auth header), so keep the proxy on loopback too.
+birgitte_proxy_bind: 127.0.0.1
 # Upstream the proxy forwards to. birgitte_api_model is the alias the agent
 # sends; birgitte_proxy_upstream_model is the LiteLLM model string (empty =
 # same as the alias). An empty upstream_base uses the provider's own endpoint,

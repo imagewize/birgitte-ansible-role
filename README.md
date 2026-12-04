@@ -107,6 +107,22 @@ batches) needs both the model and the proxy, so it only suits larger boxes.
 The provision stops if `birgitte_install_proxy` is true and
 `birgitte_proxy_api_key` is empty.
 
+### Securing the proxy
+
+- The agent only talks to a loopback URL and sends no auth header, so the
+  proxy has no master key (adding one would force the agent to hold a secret).
+  Instead the proxy binds to `birgitte_proxy_bind` (default `127.0.0.1`;
+  LiteLLM would otherwise listen on all interfaces) and the role refuses any
+  non-loopback value.
+- The upstream key sits in `/etc/birgitte/litellm.yaml`, mode 0600, owned by
+  the `birgitte-proxy` user; the `birgitte` agent user cannot read it.
+- The proxy unit runs with `NoNewPrivileges`, `ProtectSystem=full`,
+  `ProtectHome`, `PrivateDevices` and restricted address families.
+- Anything else running on the same host as a local user can still call the
+  proxy on loopback. Keep untrusted code off the box, and keep the provider-side
+  spend limit and `birgitte_spend_cap_usd_monthly` as the backstop.
+- Check after provisioning: `ss -ltnp | grep 4000` must show `127.0.0.1:4000`.
+
 ## Key variables
 
 See `defaults/main.yml` — every `config.yaml` section is templated from a
