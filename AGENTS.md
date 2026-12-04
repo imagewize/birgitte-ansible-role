@@ -71,3 +71,7 @@ for the dry-run enforcement action.
 Push `main` + tag (e.g. `v1.0.0`), then import on galaxy.ansible.com →
 Galaxy role `imagewize.birgitte`. Afterwards Trellis `galaxy.yml` entries can
 use `src: imagewize.birgitte` instead of the git URL.
+
+GitHub releases: the release title is always the tag itself (`v1.2.0`, not
+"v1.2.0: summary"); put the summary in the release notes. Bump the version
+pin in the README install example before tagging.
