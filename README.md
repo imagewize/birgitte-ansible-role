@@ -1,5 +1,9 @@
 # Birgitte Ansible role
 
+[![Release](https://img.shields.io/github/v/release/imagewize/birgitte-ansible-role)](https://github.com/imagewize/birgitte-ansible-role/releases/latest)
+[![Birgitte](https://img.shields.io/github/v/release/imagewize/birgitte?label=birgitte)](https://github.com/imagewize/birgitte/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
+
 Ansible role that installs [Birgitte](https://github.com/imagewize/birgitte) —
 an AI sentry for nginx access logs — on **Roots Trellis** servers. Published to
 Ansible Galaxy as **`imagewize.birgitte`** (repo: `imagewize/birgitte-ansible-role`).
@@ -32,7 +36,7 @@ installs with or without the Galaxy index):
 roles:
   - name: imagewize.birgitte
     src: https://github.com/imagewize/birgitte-ansible-role
-    version: v1.2.2
+    version: <release tag>   # latest: see the Release badge above
 ```
 
 ```bash
@@ -235,7 +239,7 @@ See `defaults/main.yml` — every `config.yaml` section is templated from a
 the attack-replay verification in birgitte's `docs/ROADMAP.md` (Phase 4).
 
 The birgitte package source defaults to the git repo **pinned to a release tag**
-(`birgitte_pip_spec`, currently `@v0.2.1`); switch it to `birgitte==<version>`
+(`birgitte_pip_spec`, see `defaults/main.yml`); switch it to `birgitte==<version>`
 once the package is on PyPI. The rendered config is validated with
 `birgitte check` before it replaces the live one, so a bad value fails the
 provision instead of crash-looping the service.
