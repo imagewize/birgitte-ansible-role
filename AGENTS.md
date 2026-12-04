@@ -46,7 +46,7 @@ Render check (no server needed): render `templates/config.yaml.j2` and
 `templates/birgitte.service.j2` with jinja2, `yaml.safe_load` the config.
 
 Real test: in a Trellis project on a feature branch (on this machine:
-`~/code/imagewize.com`, trellis dir on branch `birgitte-wiring`), wire
+`~/code/imagewize.com`, trellis dir on `main`; wiring merged in imagewize.com#410), wire
 `galaxy.yml` (pinned entry) + a guarded role line in BOTH `server.yml` and
 `dev.yml` (`when: birgitte_enabled | default(false)`, tags `[birgitte]`) +
 `group_vars/all/birgitte.yml` (vault placeholders) and enable it for the

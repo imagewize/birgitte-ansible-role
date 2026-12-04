@@ -1,0 +1,55 @@
+---
+# Lighter alternative to the LiteLLM proxy: nginx is already on every Trellis
+# server, so a loopback-only server block that adds the Authorization header
+# replaces a whole Python service. The key sits in a root-only (0600) file the
+# birgitte user cannot read. `nginx -T` prints it, so treat that output as secret.
+- name: birgitte | validate nginx proxy settings
+  ansible.builtin.assert:
+    that:
+      - birgitte_proxy_api_key | length > 0
+      - birgitte_proxy_api_key is match('^[A-Za-z0-9._~+/=-]+$')
+      - birgitte_nginx_upstream is match('^https://') or birgitte_nginx_upstream is match('^http://(127\.0\.0\.1|localhost)([:/]|$)')
+      - not (birgitte_api_model is match('^[a-z_]+/'))
+    fail_msg: >-
+      nginx proxy needs birgitte_proxy_api_key (vault var, plain token characters
+      only), an https:// birgitte_nginx_upstream origin, and birgitte_api_model set
+      to the provider's real model id (no `provider/` prefix: nginx cannot map
+      aliases the way LiteLLM does).
+    quiet: true
+  no_log: true
+
+- name: birgitte | check for the nginx binary
+  ansible.builtin.stat:
+    path: /usr/sbin/nginx
+  register: birgitte_nginx_bin
+
+- name: birgitte | refuse the nginx proxy when nginx is not installed
+  ansible.builtin.assert:
+    that: birgitte_nginx_bin.stat.exists
+    fail_msg: birgitte_proxy_type is nginx but /usr/sbin/nginx is missing; use birgitte_proxy_type litellm.
+    quiet: true
+
+- name: birgitte | render and test the nginx proxy server block
+  block:
+    - name: birgitte | render nginx proxy server block (holds the upstream key)
+      ansible.builtin.template:
+        src: nginx-proxy.conf.j2
+        dest: "{{ birgitte_nginx_conf_file }}"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      notify: reload nginx for birgitte
+
+    - name: birgitte | test the nginx configuration
+      ansible.builtin.command: /usr/sbin/nginx -t
+      changed_when: false
+  rescue:
+    # never leave a config that would break the next nginx reload
+    - name: birgitte | remove the failed nginx proxy config
+      ansible.builtin.file:
+        path: "{{ birgitte_nginx_conf_file }}"
+        state: absent
+    - name: birgitte | stop after a failed nginx test
+      ansible.builtin.fail:
+        msg: nginx -t rejected the birgitte proxy server block; it was removed. Run nginx -t on the host for details.

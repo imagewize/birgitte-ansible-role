@@ -64,6 +64,89 @@ birgitte_webhook_url: !vault |
 #   $ANSIBLE_VAULT;...
 ```
 
+## Choosing the verdict model
+
+Two ways to run the verdict model; the agent talks to a localhost URL either
+way and the sanitizer runs in both (hashed IPs, no cookies, bodies or queries).
+
+| | Local model (default) | Mistral API (lightweight server) |
+|---|---|---|
+| Use when | the box has 4 GB+ **free** RAM | small box, or you want RAM left for PHP/MariaDB |
+| Extra RAM | ~2.5-3 GB while the model is loaded (Ollama unloads it after 5 min idle, but on a busy site it is resident most of the time) | none (agent < 300 MB + a small proxy) |
+| Key | none | Mistral API key, held only by the `birgitte-proxy` user (0600) |
+| Data leaves the box | no | sanitized batches only |
+
+**Local** (needs role >= v1.0.0; this is the default, nothing to set):
+
+```yaml
+birgitte_enabled: true
+birgitte_gateway_mode: local
+birgitte_local_model: true        # installs Ollama + pulls ministral-3:3b
+```
+
+**Mistral API** (needs role >= v1.2.0):
+
+```yaml
+birgitte_enabled: true
+birgitte_gateway_mode: api
+birgitte_local_model: false       # no Ollama, no model pull
+birgitte_install_proxy: true      # LiteLLM proxy; the agent never sees the key
+birgitte_api_model: ministral-8b                   # alias the agent sends
+birgitte_proxy_upstream_model: mistral/ministral-8b-latest   # check Mistral's current model list
+birgitte_proxy_upstream_base: ""                   # empty = Mistral's own endpoint
+birgitte_proxy_api_key: !vault |
+  $ANSIBLE_VAULT;...
+birgitte_api_price_per_million_tokens: <price>     # from Mistral's pricing page, for the cost report
+birgitte_spend_cap_usd_monthly: 10
+```
+
+Put the Mistral recipe in `group_vars/production/birgitte.yml` for small
+servers and keep the local one for boxes with headroom; the two can differ per
+environment. `birgitte_gateway_mode: hybrid` (local first, API for uncertain
+batches) needs both the model and the proxy, so it only suits larger boxes.
+The provision stops if `birgitte_install_proxy` is true and
+`birgitte_proxy_api_key` is empty.
+
+### Lighter proxy: nginx instead of LiteLLM
+
+nginx is already on every Trellis server, so it can do the proxy's one job
+(add the `Authorization` header) without another Python service:
+
+```yaml
+birgitte_install_proxy: true
+birgitte_proxy_type: nginx
+birgitte_api_model: ministral-8b-latest   # the provider's real model id, no alias
+birgitte_nginx_upstream: https://api.mistral.ai   # default; any OpenAI-compatible origin
+birgitte_proxy_api_key: !vault |
+  $ANSIBLE_VAULT;...
+```
+
+The role writes `sites-enabled/birgitte-proxy.conf` (root, 0600): a server block
+on `127.0.0.1:4000` that accepts only `POST /chat/completions`, forwards it to
+`<upstream>/v1/chat/completions` with TLS verification on, replaces any
+client-supplied `Authorization` header, and returns 404 for everything else.
+It runs `nginx -t` and removes the file again if the test fails, so a bad
+render never breaks the next nginx reload. Trade-offs: no model aliasing or
+provider translation (OpenAI-compatible APIs only, such as Mistral), and
+`nginx -T` prints the key, so treat its output as secret. Use `litellm` (the
+default) if you need those.
+
+### Securing the proxy
+
+- The agent only talks to a loopback URL and sends no auth header, so the
+  proxy has no master key (adding one would force the agent to hold a secret).
+  Instead the proxy binds to `birgitte_proxy_bind` (default `127.0.0.1`;
+  LiteLLM would otherwise listen on all interfaces) and the role refuses any
+  non-loopback value.
+- The upstream key sits in `/etc/birgitte/litellm.yaml`, mode 0600, owned by
+  the `birgitte-proxy` user; the `birgitte` agent user cannot read it.
+- (LiteLLM) The proxy unit runs with `NoNewPrivileges`, `ProtectSystem=full`,
+  `ProtectHome`, `PrivateDevices` and restricted address families.
+- Anything else running on the same host as a local user can still call the
+  proxy on loopback. Keep untrusted code off the box, and keep the provider-side
+  spend limit and `birgitte_spend_cap_usd_monthly` as the backstop.
+- Check after provisioning: `ss -ltnp | grep 4000` must show `127.0.0.1:4000`.
+
 ## Key variables
 
 See `defaults/main.yml` — every `config.yaml` section is templated from a

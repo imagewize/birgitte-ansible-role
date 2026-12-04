@@ -54,11 +54,30 @@ birgitte_ollama_model: ministral-3:3b
 # api proxy (LiteLLM) — installed for api/hybrid modes when true; runs as a
 # separate user so the agent user can never read the upstream key
 birgitte_install_proxy: false
+# Which proxy to install when birgitte_install_proxy is true:
+#   litellm - LiteLLM Python service (handles provider quirks, alias mapping)
+#   nginx   - loopback server block in the nginx already on the box; no extra
+#             service or RAM. Set birgitte_api_model to the provider's real
+#             model id (e.g. ministral-8b-latest). Mistral/OpenAI-compatible only.
+birgitte_proxy_type: litellm
+birgitte_nginx_upstream: https://api.mistral.ai    # origin only; path /v1/chat/completions is appended
+birgitte_nginx_conf_file: "{{ nginx_path | default('/etc/nginx') }}/sites-enabled/birgitte-proxy.conf"
 birgitte_proxy_user: birgitte-proxy
 birgitte_proxy_group: birgitte-proxy
 birgitte_proxy_config_file: "{{ birgitte_config_dir }}/litellm.yaml"
 birgitte_proxy_port: 4000
+# LiteLLM listens on 0.0.0.0 unless told otherwise; the agent only ever talks
+# to loopback (and sends no auth header), so keep the proxy on loopback too.
+birgitte_proxy_bind: 127.0.0.1
+# Upstream the proxy forwards to. birgitte_api_model is the alias the agent
+# sends; birgitte_proxy_upstream_model is the LiteLLM model string (empty =
+# same as the alias). An empty upstream_base uses the provider's own endpoint,
+# which is what a direct Mistral API setup wants:
+#   birgitte_api_model: ministral-8b
+#   birgitte_proxy_upstream_model: mistral/ministral-8b-latest
+#   birgitte_proxy_upstream_base: ""
 birgitte_proxy_upstream_base: https://router.requesty.ai/v1
+birgitte_proxy_upstream_model: ""
 birgitte_proxy_api_key: ""                       # vault!
 
 # sanitizer

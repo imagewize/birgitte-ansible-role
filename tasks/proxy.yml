@@ -1,6 +1,24 @@
 ---
 # The proxy runs as its own user so the birgitte agent user can never read
 # the upstream API key, even though both live on the same host.
+- name: birgitte | refuse an API proxy without an upstream key
+  ansible.builtin.assert:
+    that: birgitte_proxy_api_key | length > 0
+    fail_msg: >-
+      birgitte_install_proxy is true but birgitte_proxy_api_key is empty. Set it
+      from an ansible-vault variable, never in plain group_vars.
+    quiet: true
+  no_log: true
+
+- name: birgitte | refuse a non-loopback proxy bind
+  ansible.builtin.assert:
+    that: birgitte_proxy_bind in ['127.0.0.1', 'localhost', '::1']
+    fail_msg: >-
+      birgitte_proxy_bind must be a loopback address. The proxy has no auth in
+      front of it (the agent holds no key to send), so exposing it would let
+      anyone who can reach the port spend the upstream quota.
+    quiet: true
+
 - name: birgitte | create proxy group + user
   ansible.builtin.group:
     name: "{{ birgitte_proxy_group }}"

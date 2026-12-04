@@ -7,11 +7,20 @@ Wants=network-online.target
 Type=simple
 User={{ birgitte_proxy_user }}
 Group={{ birgitte_proxy_group }}
-ExecStart=/usr/local/bin/litellm --config {{ birgitte_proxy_config_file }} --port {{ birgitte_proxy_port }}
+ExecStart=/usr/local/bin/litellm --config {{ birgitte_proxy_config_file }} --host {{ birgitte_proxy_bind }} --port {{ birgitte_proxy_port }}
 Restart=on-failure
 RestartSec=5s
 NoNewPrivileges=true
 PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=full
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+LockPersonality=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
 
 [Install]
 WantedBy=multi-user.target

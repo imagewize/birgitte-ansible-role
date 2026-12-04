@@ -4,6 +4,11 @@
     name: birgitte
     state: restarted
 
+- name: reload nginx for birgitte
+  ansible.builtin.systemd:
+    name: nginx
+    state: reloaded
+
 - name: restart litellm proxy
   ansible.builtin.systemd:
     name: birgitte-proxy

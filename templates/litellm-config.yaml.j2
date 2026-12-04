@@ -4,6 +4,8 @@
 model_list:
   - model_name: {{ birgitte_api_model }}
     litellm_params:
-      model: {{ birgitte_api_model }}
+      model: {{ birgitte_proxy_upstream_model | default(birgitte_api_model, true) }}
+{% if birgitte_proxy_upstream_base | length > 0 %}
       api_base: {{ birgitte_proxy_upstream_base }}
+{% endif %}
       api_key: {{ birgitte_proxy_api_key }}
