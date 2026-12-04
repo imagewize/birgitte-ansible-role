@@ -1,4 +1,4 @@
-# AGENTS.md — imagewize.birgitte (Ansible role)
+# AGENTS.md — Birgitte Ansible role (`imagewize.birgitte`)
 
 House rules for working on this role. The role installs the `birgitte` agent
 (github.com/imagewize/birgitte) onto Trellis-managed servers: unprivileged

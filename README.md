@@ -1,8 +1,14 @@
-# birgitte-ansible-role
+# Birgitte Ansible role (`imagewize.birgitte`)
 
-Ansible role that installs [birgitte](https://github.com/imagewize/birgitte) —
-an AI sentry for nginx access logs — on Roots Trellis servers. Published to
+Ansible role that installs [Birgitte](https://github.com/imagewize/birgitte) —
+an AI sentry for nginx access logs — on **Roots Trellis** servers. Published to
 Ansible Galaxy as **`imagewize.birgitte`** (repo: `imagewize/birgitte-ansible-role`).
+
+> **Scope:** built for Roots Trellis servers (Ubuntu 24.04, per-site nginx logs
+> under `{{ www_root }}/<site>/logs/`, ferm firewall, `ip_whitelist`). On
+> other hosts it may not work out of the box — the Birgitte agent itself is
+> generic, but this role's defaults (log-path derivation, allowlist, nftables
+> coexistence with ferm) assume a Trellis layout.
 
 The role creates an unprivileged `birgitte` user (in `adm` for log reads),
 installs the birgitte package via pip, renders `/etc/birgitte/config.yaml`,
@@ -39,13 +45,12 @@ ansible-galaxy install -r galaxy.yml
     - { role: imagewize.birgitte, when: birgitte_enabled | default(false), tags: [birgitte] }
 ```
 
-`group_vars/production/birgitte.yml` (secrets via `ansible-vault`):
+`group_vars/production/birgitte.yml` (secrets via `ansible-vault`) — minimal;
+the role defaults handle log paths (per-site from `wordpress_sites`), the
+allowlist (`ip_whitelist`), local Ollama verdict model, and dry-run nftables:
 
 ```yaml
 birgitte_enabled: true
-birgitte_gateway_mode: local        # local | api | hybrid
-birgitte_local_model: true          # install ollama + pull ministral-3:3b
-birgitte_enforcement_mode: dry-run  # dry-run | live
 birgitte_hmac_key: !vault |
   $ANSIBLE_VAULT;...
 birgitte_webhook_url: !vault |
@@ -56,9 +61,6 @@ birgitte_webhook_url: !vault |
 # birgitte_proxy_api_key: !vault |
 #   $ANSIBLE_VAULT;...
 ```
-
-`birgitte_allowlist_ips` defaults to Trellis' `ip_whitelist`, so operator IPs
-are never blocked.
 
 ## Key variables
 
@@ -72,10 +74,11 @@ The birgitte package source defaults to the git repo
 ## Verify after a run
 
 ```bash
+# note: this trellis CLI wants options BEFORE the environment argument
 trellis provision --tags birgitte production
 systemctl status birgitte
 journalctl -u birgitte -n 50
-# seed an attack line, wait one triage window:
+# seed an attack line, wait one triage window, then check the audit log:
 echo '198.51.100.99 - - [x] "GET /.env HTTP/1.1" 404 1 "-" "sqlmap/1.7.5"' >> /srv/www/example.com/logs/access.log
 ```
 
