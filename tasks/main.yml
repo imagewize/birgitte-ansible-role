@@ -35,11 +35,18 @@
     cache_valid_time: "{{ apt_cache_valid_time | default(3600) }}"
   when: birgitte_enforcement_target == 'nftables' and birgitte_install_nftables | bool
 
-- name: birgitte | install python3-pip (prerequisite for the pip module)
+- name: birgitte | check for pip3
+  ansible.builtin.command: command -v pip3
+  register: birgitte_pip3_check
+  changed_when: false
+  failed_when: false
+
+- name: birgitte | install python3-pip when pip3 is missing (pip module prerequisite)
   ansible.builtin.apt:
     name: python3-pip
     state: "{{ apt_security_package_state | default('latest') }}"
     cache_valid_time: "{{ apt_cache_valid_time | default(3600) }}"
+  when: birgitte_pip3_check.rc != 0
 
 - name: birgitte | install package via pip
   ansible.builtin.pip:
