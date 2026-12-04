@@ -62,8 +62,12 @@ trellis provision --tags birgitte development   # options BEFORE the env arg
 ```
 
 The trellis CLI rejects `provision development --tags …` with "too many
-arguments". It installs the galaxy roles into `vendor/roles` itself, and with
-Lima it generates the inventory at `.trellis/lima/inventory` — don't hand-edit
+arguments". The same CLI takes no positional env on `vault` either — edit the
+vault file by path: `trellis vault edit -f group_vars/production/vault.yml`
+(e.g. to add `vault_birgitte_proxy_api_key` for api mode). It installs the
+galaxy roles into `vendor/roles` itself (`trellis galaxy install` refreshes
+them; a stale vendored copy is how old role vars go missing), and with Lima
+it generates the inventory at `.trellis/lima/inventory` — don't hand-edit
 `hosts/development` for Lima VMs.
 
 Verify in the VM (`trellis vm shell <project>` from the site dir):
