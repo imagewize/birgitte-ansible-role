@@ -58,7 +58,15 @@ birgitte_proxy_user: birgitte-proxy
 birgitte_proxy_group: birgitte-proxy
 birgitte_proxy_config_file: "{{ birgitte_config_dir }}/litellm.yaml"
 birgitte_proxy_port: 4000
+# Upstream the proxy forwards to. birgitte_api_model is the alias the agent
+# sends; birgitte_proxy_upstream_model is the LiteLLM model string (empty =
+# same as the alias). An empty upstream_base uses the provider's own endpoint,
+# which is what a direct Mistral API setup wants:
+#   birgitte_api_model: ministral-8b
+#   birgitte_proxy_upstream_model: mistral/ministral-8b-latest
+#   birgitte_proxy_upstream_base: ""
 birgitte_proxy_upstream_base: https://router.requesty.ai/v1
+birgitte_proxy_upstream_model: ""
 birgitte_proxy_api_key: ""                       # vault!
 
 # sanitizer

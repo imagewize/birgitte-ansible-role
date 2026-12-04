@@ -64,6 +64,49 @@ birgitte_webhook_url: !vault |
 #   $ANSIBLE_VAULT;...
 ```
 
+## Choosing the verdict model
+
+Two ways to run the verdict model; the agent talks to a localhost URL either
+way and the sanitizer runs in both (hashed IPs, no cookies, bodies or queries).
+
+| | Local model (default) | Mistral API (lightweight server) |
+|---|---|---|
+| Use when | the box has 4 GB+ **free** RAM | small box, or you want RAM left for PHP/MariaDB |
+| Extra RAM | ~2.5-3 GB while the model is loaded (Ollama unloads it after 5 min idle, but on a busy site it is resident most of the time) | none (agent < 300 MB + a small proxy) |
+| Key | none | Mistral API key, held only by the `birgitte-proxy` user (0600) |
+| Data leaves the box | no | sanitized batches only |
+
+**Local** (needs role >= v1.0.0; this is the default, nothing to set):
+
+```yaml
+birgitte_enabled: true
+birgitte_gateway_mode: local
+birgitte_local_model: true        # installs Ollama + pulls ministral-3:3b
+```
+
+**Mistral API** (needs role >= v1.2.0):
+
+```yaml
+birgitte_enabled: true
+birgitte_gateway_mode: api
+birgitte_local_model: false       # no Ollama, no model pull
+birgitte_install_proxy: true      # LiteLLM proxy; the agent never sees the key
+birgitte_api_model: ministral-8b                   # alias the agent sends
+birgitte_proxy_upstream_model: mistral/ministral-8b-latest   # check Mistral's current model list
+birgitte_proxy_upstream_base: ""                   # empty = Mistral's own endpoint
+birgitte_proxy_api_key: !vault |
+  $ANSIBLE_VAULT;...
+birgitte_api_price_per_million_tokens: <price>     # from Mistral's pricing page, for the cost report
+birgitte_spend_cap_usd_monthly: 10
+```
+
+Put the Mistral recipe in `group_vars/production/birgitte.yml` for small
+servers and keep the local one for boxes with headroom; the two can differ per
+environment. `birgitte_gateway_mode: hybrid` (local first, API for uncertain
+batches) needs both the model and the proxy, so it only suits larger boxes.
+The provision stops if `birgitte_install_proxy` is true and
+`birgitte_proxy_api_key` is empty.
+
 ## Key variables
 
 See `defaults/main.yml` — every `config.yaml` section is templated from a
