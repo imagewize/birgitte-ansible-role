@@ -102,7 +102,12 @@ birgitte_proxy_api_key: !vault |
   $ANSIBLE_VAULT;...
 birgitte_api_price_per_million_tokens: <price>     # from Mistral's pricing page, for the cost report
 birgitte_spend_cap_usd_monthly: 10
+birgitte_spend_cap_action: warn                    # or fail-open: stop api calls once the cap is passed
 ```
+
+The agent counts its own tokens and estimated cost (`birgitte usage --config
+/etc/birgitte/config.yaml`, totals in `birgitte_usage_file`). These are
+estimates; the provider key's own limit stays the hard cap.
 
 > **On Trellis, prefer the nginx proxy** ([below](#lighter-proxy-nginx-instead-of-litellm)).
 > The LiteLLM proxy is pip-installed into the system Python, and on Ubuntu/Debian
