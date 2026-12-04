@@ -32,7 +32,7 @@ installs with or without the Galaxy index):
 roles:
   - name: imagewize.birgitte
     src: https://github.com/imagewize/birgitte-ansible-role
-    version: v1.0.0
+    version: v1.1.0
 ```
 
 ```bash
@@ -70,8 +70,21 @@ See `defaults/main.yml` — every `config.yaml` section is templated from a
 `birgitte_*` var. Enforcement starts in `dry-run`; flip to `live` only after
 the attack-replay verification in birgitte's `docs/ROADMAP.md` (Phase 4).
 
-The birgitte package source defaults to the git repo
-(`birgitte_pip_spec`); switch it to `birgitte` once the package is on PyPI.
+The birgitte package source defaults to the git repo **pinned to a release tag**
+(`birgitte_pip_spec`, currently `@v0.2.0`); switch it to `birgitte==<version>`
+once the package is on PyPI. The rendered config is validated with
+`birgitte check` before it replaces the live one, so a bad value fails the
+provision instead of crash-looping the service.
+
+### Upgrading from role v1.0.0 (birgitte 0.1 → 0.2)
+
+- Delete `birgitte_strip_cookies`, `birgitte_drop_bodies`, `birgitte_fail_open`
+  and `birgitte_onnx_model_path` from your group_vars — the role now stops with
+  an explanation if they are still set.
+- New optional vars: `birgitte_protect_private_ranges` (true),
+  `birgitte_min_confidence` (0.7), `birgitte_fallback_min_ip_score` (1.5).
+- Gateway URLs must be loopback (`127.0.0.1`/`localhost`); a remote model goes
+  behind the local proxy.
 
 ## Verify after a run
 

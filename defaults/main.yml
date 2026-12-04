@@ -11,8 +11,9 @@ birgitte_config_file: "{{ birgitte_config_dir }}/config.yaml"
 birgitte_hmac_key_file: "{{ birgitte_config_dir }}/hmac.key"
 birgitte_hmac_key: ""  # vault var; if empty, a key is generated once and persisted
 
-# Package source: git repo by default; switch to "birgitte" when on PyPI
-birgitte_pip_spec: "git+https://github.com/imagewize/birgitte.git"
+# Package source: the git repo pinned to a release tag (never track main);
+# switch to "birgitte==<version>" when on PyPI
+birgitte_pip_spec: "git+https://github.com/imagewize/birgitte.git@v0.2.0"
 
 # watcher — empty means: derive one access.log per Trellis site
 # ({{ www_root }}/<site>/logs/access.log) in tasks. Set explicitly on
@@ -33,7 +34,6 @@ birgitte_triage_thresholds:
   error_mix: 0.7
   error_mix_min_requests: 5
   suspicion_threshold: 1.0
-birgitte_onnx_model_path: null
 
 # gateway — mode: local | api | hybrid
 birgitte_gateway_mode: local
@@ -62,15 +62,23 @@ birgitte_proxy_upstream_base: https://router.requesty.ai/v1
 birgitte_proxy_api_key: ""                       # vault!
 
 # sanitizer
+# Cookies, bodies and the raw log line are never read or forwarded; there is
+# no variable for them. hash_ips / drop_query_strings may only be false with
+# birgitte_gateway_mode: local (the agent refuses to start otherwise).
 birgitte_hash_ips: true
-birgitte_strip_cookies: true
 birgitte_drop_query_strings: true
-birgitte_drop_bodies: true
 
 # enforcement — dry-run until Phase 4 verification passes
 birgitte_enforcement_mode: dry-run
 birgitte_enforcement_target: nftables
 birgitte_block_ttl_seconds: 3600
+# never auto-block loopback / RFC1918 / link-local (host, LAN, reverse proxy)
+birgitte_protect_private_ranges: true
+# a block verdict below this confidence blocks nobody
+birgitte_min_confidence: 0.7
+# if the model names no offending IPs, block only IPs whose own triage score
+# reaches this
+birgitte_fallback_min_ip_score: 1.5
 birgitte_allowlist_ips: "{{ ip_whitelist | default([]) }}"  # Trellis convention
 birgitte_audit_log: "{{ birgitte_state_dir }}/audit.log"
 # nftables backend: dedicated table + input-hook priority, so ferm
@@ -86,5 +94,4 @@ birgitte_alert_rate_limit_per_minute: 10
 birgitte_alert_digest: daily
 
 # agent
-birgitte_fail_open: true
-birgitte_log_level: INFO
+birgitte_log_level: INFO   # DEBUG | INFO | WARNING | ERROR
