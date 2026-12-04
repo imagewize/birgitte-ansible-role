@@ -73,6 +73,7 @@
     name: "{{ birgitte_pip_spec }}"
     state: present
     extra_args: --break-system-packages  # PEP 668 hosts (Debian 12+, Ubuntu 24.04+)
+  notify: restart birgitte
 
 - name: birgitte | install HMAC key from vault var
   ansible.builtin.copy:
