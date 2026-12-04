@@ -32,7 +32,7 @@ installs with or without the Galaxy index):
 roles:
   - name: imagewize.birgitte
     src: https://github.com/imagewize/birgitte-ansible-role
-    version: v1.2.1
+    version: v1.2.2
 ```
 
 ```bash
