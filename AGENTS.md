@@ -33,6 +33,10 @@ handlers/    restart birgitte
 - `birgitte_enforcement_mode` ships as `dry-run`; flipping a server to `live`
   is a per-environment group_vars decision, only after the on-server attack
   replay passes.
+- Every variable in `defaults/main.yml` must map to a key the agent actually
+  reads (see birgitte's `tests/test_config_keys.py`); the rendered config is
+  checked with `birgitte check` via `validate:`. `birgitte_pip_spec` pins a
+  release tag, never `main`.
 - The role installs the `nftables` package when
   `birgitte_enforcement_target == 'nftables'`.
 

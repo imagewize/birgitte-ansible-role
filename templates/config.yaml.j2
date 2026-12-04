@@ -15,7 +15,6 @@ triage:
 {% for key, value in birgitte_triage_thresholds.items() %}
     {{ key }}: {{ value }}
 {% endfor %}
-  onnx_model_path: {{ birgitte_onnx_model_path | to_json }}
 
 gateway:
   mode: {{ birgitte_gateway_mode }}
@@ -32,14 +31,15 @@ gateway:
 sanitizer:
   hash_ips: {{ birgitte_hash_ips | lower }}
   hmac_key_file: {{ birgitte_hmac_key_file }}
-  strip_cookies: {{ birgitte_strip_cookies | lower }}
   drop_query_strings: {{ birgitte_drop_query_strings | lower }}
-  drop_bodies: {{ birgitte_drop_bodies | lower }}
 
 enforcement:
   mode: {{ birgitte_enforcement_mode }}
   target: {{ birgitte_enforcement_target }}
   block_ttl_seconds: {{ birgitte_block_ttl_seconds }}
+  protect_private_ranges: {{ birgitte_protect_private_ranges | lower }}
+  min_confidence: {{ birgitte_min_confidence }}
+  fallback_min_ip_score: {{ birgitte_fallback_min_ip_score }}
   allowlist_ips: {{ birgitte_allowlist_ips if (birgitte_allowlist_ips is string) else (birgitte_allowlist_ips | to_json) }}
   audit_log: {{ birgitte_audit_log }}
   nft_table: {{ birgitte_nft_table }}
@@ -51,5 +51,4 @@ alerts:
   digest: {{ birgitte_alert_digest }}
 
 agent:
-  fail_open: {{ birgitte_fail_open | lower }}
   log_level: {{ birgitte_log_level }}

@@ -1,4 +1,18 @@
 ---
+- name: birgitte | refuse variables removed in birgitte 0.2
+  ansible.builtin.assert:
+    that:
+      - birgitte_strip_cookies is not defined
+      - birgitte_drop_bodies is not defined
+      - birgitte_fail_open is not defined
+      - birgitte_onnx_model_path is not defined
+    fail_msg: >-
+      birgitte_strip_cookies, birgitte_drop_bodies, birgitte_fail_open and
+      birgitte_onnx_model_path were removed: the agent always strips cookies and
+      bodies, always fails open, and has no ONNX scorer yet. Delete them from
+      your group_vars.
+    quiet: true
+
 - name: birgitte | create group
   ansible.builtin.group:
     name: "{{ birgitte_group }}"
@@ -100,6 +114,8 @@
     owner: root
     group: "{{ birgitte_group }}"
     mode: "0640"
+    # a config the agent rejects fails the provision instead of crash-looping the unit
+    validate: /usr/local/bin/birgitte check --config %s
   notify: restart birgitte
 
 - name: birgitte | install systemd unit
