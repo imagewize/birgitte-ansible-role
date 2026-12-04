@@ -100,6 +100,14 @@ birgitte_api_price_per_million_tokens: <price>     # from Mistral's pricing page
 birgitte_spend_cap_usd_monthly: 10
 ```
 
+> **On Trellis, prefer the nginx proxy** ([below](#lighter-proxy-nginx-instead-of-litellm)).
+> The LiteLLM proxy is pip-installed into the system Python, and on Ubuntu/Debian
+> `litellm[proxy]` needs a newer PyYAML than the apt-managed `python3-yaml`, so the
+> install fails with `Cannot uninstall PyYAML ... The package was installed by
+> debian` (seen on Trellis, Ubuntu 24.04). The nginx proxy needs no pip install,
+> no extra service and no extra RAM, and Trellis already runs nginx. Use LiteLLM
+> only if you need model aliasing or a non-OpenAI-compatible provider.
+
 Put the Mistral recipe in `group_vars/production/birgitte.yml` for small
 servers and keep the local one for boxes with headroom; the two can differ per
 environment. `birgitte_gateway_mode: hybrid` (local first, API for uncertain
@@ -121,6 +129,13 @@ birgitte_proxy_api_key: !vault |
   $ANSIBLE_VAULT;...
 ```
 
+Define `birgitte_proxy_api_key` from a **top-level** vault variable in
+`group_vars/<env>/vault.yml`, e.g. `vault_birgitte_proxy_api_key` referenced as
+`birgitte_proxy_api_key: "{{ vault_birgitte_proxy_api_key }}"`. Do not nest it
+under `vault_wordpress_sites.<site>.env` next to the other keys: it then resolves
+to empty (the provision stops with the hidden "refuse an API proxy without an
+upstream key" assertion) and Trellis would also write it into the site's `.env`.
+
 The role writes `sites-enabled/birgitte-proxy.conf` (root, 0600): a server block
 on `127.0.0.1:4000` that accepts only `POST /chat/completions`, forwards it to
 `<upstream>/v1/chat/completions` with TLS verification on, replaces any
@@ -130,6 +145,21 @@ render never breaks the next nginx reload. Trade-offs: no model aliasing or
 provider translation (OpenAI-compatible APIs only, such as Mistral), and
 `nginx -T` prints the key, so treat its output as secret. Use `litellm` (the
 default) if you need those.
+
+**Check the proxy after provisioning.** Send one tiny request through the
+loopback listener on the server (about 20 tokens of upstream quota); the proxy
+adds the key, so the request carries none:
+
+```bash
+ssh web@<host> "curl -s -m 30 -w '\nHTTP %{http_code}\n' -X POST \
+  http://127.0.0.1:4000/chat/completions -H 'Content-Type: application/json' \
+  -d '{\"model\":\"<birgitte_api_model>\",\"messages\":[{\"role\":\"user\",\"content\":\"ping\"}],\"max_tokens\":5}'"
+```
+
+`HTTP 200` with a completion means the key and model id work. `401` means the
+key is wrong or empty; `404` or a model error means `birgitte_api_model` is not
+a real id for the upstream. With `litellm` the same call works, using the alias
+in `birgitte_api_model`.
 
 ### Securing the proxy
 
