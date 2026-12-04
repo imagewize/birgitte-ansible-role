@@ -1,6 +1,6 @@
 # birgitte-ansible-role
 
-Ansible role that installs [birgitte](https://github.com/jasperfrumau/birgitte) —
+Ansible role that installs [birgitte](https://github.com/imagewize/birgitte) —
 an AI sentry for nginx access logs — on Roots Trellis servers. Published to
 Ansible Galaxy as **`imagewize.birgitte`** (repo: `imagewize/birgitte-ansible-role`).
 

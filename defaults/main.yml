@@ -12,7 +12,7 @@ birgitte_hmac_key_file: "{{ birgitte_config_dir }}/hmac.key"
 birgitte_hmac_key: ""  # vault var; if empty, a key is generated once and persisted
 
 # Package source: git repo by default; switch to "birgitte" when on PyPI
-birgitte_pip_spec: "git+https://github.com/jasperfrumau/birgitte.git"
+birgitte_pip_spec: "git+https://github.com/imagewize/birgitte.git"
 
 # watcher — empty means: derive one access.log per Trellis site
 # ({{ www_root }}/<site>/logs/access.log) in tasks. Set explicitly on
