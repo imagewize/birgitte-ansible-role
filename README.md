@@ -1,4 +1,4 @@
-# Birgitte Ansible role (`imagewize.birgitte`)
+# Birgitte Ansible role
 
 Ansible role that installs [Birgitte](https://github.com/imagewize/birgitte) —
 an AI sentry for nginx access logs — on **Roots Trellis** servers. Published to
