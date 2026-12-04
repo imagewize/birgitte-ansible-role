@@ -73,6 +73,12 @@ birgitte_enforcement_target: nftables
 birgitte_block_ttl_seconds: 3600
 birgitte_allowlist_ips: "{{ ip_whitelist | default([]) }}"  # Trellis convention
 birgitte_audit_log: "{{ birgitte_state_dir }}/audit.log"
+# nftables backend: dedicated table + input-hook priority, so ferm
+# (ip filter) and fail2ban never clash with birgitte's blocks
+birgitte_nft_table: birgitte
+birgitte_nft_input_priority: -10
+# install the nftables package (nft CLI) when target is nftables
+birgitte_install_nftables: true
 
 # alerts
 birgitte_webhook_url: ""                         # vault!

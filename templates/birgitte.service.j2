@@ -21,5 +21,11 @@ PrivateTmp=true
 PrivateDevices=true
 ReadWritePaths={{ birgitte_state_dir }}
 
+# Enforcement (live mode): the agent adds/deletes nft elements in its own
+# `inet birgitte` table. Scoped to exactly this capability — no other
+# privilege is granted; works with NoNewPrivileges=true above.
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+
 [Install]
 WantedBy=multi-user.target

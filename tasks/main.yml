@@ -26,6 +26,13 @@
     - { path: "{{ birgitte_config_dir }}", owner: root, group: "{{ birgitte_group }}", mode: "0750" }
     - { path: "{{ birgitte_state_dir }}", owner: "{{ birgitte_user }}", group: "{{ birgitte_group }}", mode: "0750" }
 
+- name: birgitte | install nftables (enforcement target)
+  ansible.builtin.apt:
+    name: nftables
+    state: "{{ apt_security_package_state | default('latest') }}"
+    cache_valid_time: "{{ apt_cache_valid_time | default(3600) }}"
+  when: birgitte_enforcement_target == 'nftables' and birgitte_install_nftables | bool
+
 - name: birgitte | install package via pip
   ansible.builtin.pip:
     name: "{{ birgitte_pip_spec }}"
