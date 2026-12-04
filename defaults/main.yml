@@ -13,7 +13,7 @@ birgitte_hmac_key: ""  # vault var; if empty, a key is generated once and persis
 
 # Package source: the git repo pinned to a release tag (never track main);
 # switch to "birgitte==<version>" when on PyPI
-birgitte_pip_spec: "git+https://github.com/imagewize/birgitte.git@v0.2.1"
+birgitte_pip_spec: "git+https://github.com/imagewize/birgitte.git@v0.3.0"
 
 # watcher — empty means: derive one access.log per Trellis site
 # ({{ www_root }}/<site>/logs/access.log) in tasks. Set explicitly on
@@ -45,7 +45,9 @@ birgitte_api_key_file: null                      # read by the proxy only, never
 birgitte_gateway_timeout_s: 10
 birgitte_max_prompt_records: 50
 birgitte_api_price_per_million_tokens: 0.14
-birgitte_spend_cap_usd_monthly: 10
+birgitte_spend_cap_usd_monthly: 10               # soft cap on the agent's own estimate (birgitte >= 0.3.0)
+birgitte_spend_cap_action: warn                  # warn | fail-open (stop api calls once the cap is passed)
+birgitte_usage_file: "{{ birgitte_state_dir }}/usage.json"   # running tokens/est. cost; `birgitte usage`
 
 # local model on this box (Ollama) — installs ollama and pulls the model
 birgitte_local_model: true
