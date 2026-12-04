@@ -161,6 +161,28 @@ key is wrong or empty; `404` or a model error means `birgitte_api_model` is not
 a real id for the upstream. With `litellm` the same call works, using the alias
 in `birgitte_api_model`.
 
+### Checking the agent
+
+```bash
+# Is it running? Works as the Trellis `web` user, no sudo needed.
+ssh web@<host> 'systemctl status birgitte --no-pager'
+
+# What is it doing? The journal needs a user in `adm` or `systemd-journal`,
+# or sudo. The `web` user sees "-- No entries --" here even when the agent is
+# logging, so a blank result does not mean it is quiet.
+ssh <sudo-user>@<host> 'sudo journalctl -u birgitte -n 50 --no-pager'
+ssh <sudo-user>@<host> 'sudo journalctl -u birgitte -f'
+```
+
+`active (running)` with a stable start time and a small memory figure (around
+13 MB when idle) is healthy; a start time that keeps resetting means a restart
+loop, and the journal says why. `/etc/birgitte` and `/var/lib/birgitte` are
+`0750` and not readable by `web`, so inspect config and state with sudo.
+`birgitte --help` lists the CLI (`check`, `replay`, `score`, `judge`, `enforce`,
+`tail`); `birgitte check --config /etc/birgitte/config.yaml` validates the
+rendered config. While `birgitte_enforcement_mode` is `dry-run` the agent logs
+verdicts but blocks nothing.
+
 ### Securing the proxy
 
 - The agent only talks to a loopback URL and sends no auth header, so the
