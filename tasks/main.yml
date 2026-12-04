@@ -56,27 +56,23 @@
   when: birgitte_hmac_key | length > 0
 
 - name: birgitte | generate + persist HMAC key when no vault var given
+  when: birgitte_hmac_key | length == 0
   block:
-    - name: birgitte | check for existing key
-      ansible.builtin.stat:
+    # generated on the server (lookups run on the controller — never use them
+    # for remote paths); `creates:` keeps the key stable across re-runs
+    - name: birgitte | generate key once on the server
+      ansible.builtin.shell: |
+        umask 077
+        head -c 48 /dev/urandom | base64 > "{{ birgitte_hmac_key_file }}"
+      args:
+        creates: "{{ birgitte_hmac_key_file }}"
+      no_log: true
+    - name: birgitte | set ownership and mode on the generated key
+      ansible.builtin.file:
         path: "{{ birgitte_hmac_key_file }}"
-      register: birgitte_hmac_file
-    - name: birgitte | generate key once (seed file persists it across runs)
-      ansible.builtin.copy:
-        content: "{{ lookup('ansible.builtin.password', birgitte_config_dir + '/.hmac.seed', length=48, chars='ascii_letters,digits') | b64encode }}"
-        dest: "{{ birgitte_hmac_key_file }}"
         owner: "{{ birgitte_user }}"
         group: "{{ birgitte_group }}"
         mode: "0600"
-      no_log: true
-      when: not birgitte_hmac_file.stat.exists
-    - name: birgitte | lock down the seed file
-      ansible.builtin.file:
-        path: "{{ birgitte_config_dir }}/.hmac.seed"
-        owner: root
-        group: root
-        mode: "0600"
-      when: not birgitte_hmac_file.stat.exists
 
 - name: birgitte | derive per-site log paths (as JSON) when birgitte_log_paths is empty
   when: birgitte_log_paths | length == 0
