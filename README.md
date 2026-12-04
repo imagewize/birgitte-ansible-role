@@ -107,6 +107,30 @@ batches) needs both the model and the proxy, so it only suits larger boxes.
 The provision stops if `birgitte_install_proxy` is true and
 `birgitte_proxy_api_key` is empty.
 
+### Lighter proxy: nginx instead of LiteLLM
+
+nginx is already on every Trellis server, so it can do the proxy's one job
+(add the `Authorization` header) without another Python service:
+
+```yaml
+birgitte_install_proxy: true
+birgitte_proxy_type: nginx
+birgitte_api_model: ministral-8b-latest   # the provider's real model id, no alias
+birgitte_nginx_upstream: https://api.mistral.ai   # default; any OpenAI-compatible origin
+birgitte_proxy_api_key: !vault |
+  $ANSIBLE_VAULT;...
+```
+
+The role writes `sites-enabled/birgitte-proxy.conf` (root, 0600): a server block
+on `127.0.0.1:4000` that accepts only `POST /chat/completions`, forwards it to
+`<upstream>/v1/chat/completions` with TLS verification on, replaces any
+client-supplied `Authorization` header, and returns 404 for everything else.
+It runs `nginx -t` and removes the file again if the test fails, so a bad
+render never breaks the next nginx reload. Trade-offs: no model aliasing or
+provider translation (OpenAI-compatible APIs only, such as Mistral), and
+`nginx -T` prints the key, so treat its output as secret. Use `litellm` (the
+default) if you need those.
+
 ### Securing the proxy
 
 - The agent only talks to a loopback URL and sends no auth header, so the
@@ -116,7 +140,7 @@ The provision stops if `birgitte_install_proxy` is true and
   non-loopback value.
 - The upstream key sits in `/etc/birgitte/litellm.yaml`, mode 0600, owned by
   the `birgitte-proxy` user; the `birgitte` agent user cannot read it.
-- The proxy unit runs with `NoNewPrivileges`, `ProtectSystem=full`,
+- (LiteLLM) The proxy unit runs with `NoNewPrivileges`, `ProtectSystem=full`,
   `ProtectHome`, `PrivateDevices` and restricted address families.
 - Anything else running on the same host as a local user can still call the
   proxy on loopback. Keep untrusted code off the box, and keep the provider-side

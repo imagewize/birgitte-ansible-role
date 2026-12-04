@@ -13,6 +13,12 @@
       your group_vars.
     quiet: true
 
+- name: birgitte | validate the proxy type
+  ansible.builtin.assert:
+    that: birgitte_proxy_type in ['litellm', 'nginx']
+    fail_msg: birgitte_proxy_type must be litellm or nginx.
+    quiet: true
+
 - name: birgitte | create group
   ansible.builtin.group:
     name: "{{ birgitte_group }}"
@@ -143,4 +149,8 @@
 
 - name: birgitte | API proxy (LiteLLM) for api/hybrid modes
   ansible.builtin.include_tasks: proxy.yml
-  when: birgitte_gateway_mode in ['api', 'hybrid'] and birgitte_install_proxy | bool
+  when: birgitte_gateway_mode in ['api', 'hybrid'] and birgitte_install_proxy | bool and birgitte_proxy_type == 'litellm'
+
+- name: birgitte | API proxy (nginx) for api/hybrid modes
+  ansible.builtin.include_tasks: nginx_proxy.yml
+  when: birgitte_gateway_mode in ['api', 'hybrid'] and birgitte_install_proxy | bool and birgitte_proxy_type == 'nginx'

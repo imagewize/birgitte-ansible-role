@@ -54,6 +54,14 @@ birgitte_ollama_model: ministral-3:3b
 # api proxy (LiteLLM) — installed for api/hybrid modes when true; runs as a
 # separate user so the agent user can never read the upstream key
 birgitte_install_proxy: false
+# Which proxy to install when birgitte_install_proxy is true:
+#   litellm - LiteLLM Python service (handles provider quirks, alias mapping)
+#   nginx   - loopback server block in the nginx already on the box; no extra
+#             service or RAM. Set birgitte_api_model to the provider's real
+#             model id (e.g. ministral-8b-latest). Mistral/OpenAI-compatible only.
+birgitte_proxy_type: litellm
+birgitte_nginx_upstream: https://api.mistral.ai    # origin only; path /v1/chat/completions is appended
+birgitte_nginx_conf_file: "{{ nginx_path | default('/etc/nginx') }}/sites-enabled/birgitte-proxy.conf"
 birgitte_proxy_user: birgitte-proxy
 birgitte_proxy_group: birgitte-proxy
 birgitte_proxy_config_file: "{{ birgitte_config_dir }}/litellm.yaml"
