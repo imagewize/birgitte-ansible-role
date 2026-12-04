@@ -7,8 +7,8 @@ Wants=network-online.target
 Type=simple
 User={{ birgitte_user }}
 Group={{ birgitte_group }}
-# adm group grants read access to /var/log/nginx on Debian/Ubuntu
-SupplementaryGroups=adm
+# adm covers /var/log/nginx; the web group covers Trellis per-site logs
+SupplementaryGroups=adm {{ web_group | default('www-data') }}
 ExecStart=/usr/local/bin/birgitte tail --config {{ birgitte_config_file }}
 Restart=on-failure
 RestartSec=5s

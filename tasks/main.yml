@@ -5,11 +5,13 @@
     system: true
     state: present
 
-- name: birgitte | create unprivileged user (adm group = read access to nginx logs)
+- name: birgitte | create unprivileged user (adm + web group = read access to logs)
   ansible.builtin.user:
     name: "{{ birgitte_user }}"
     group: "{{ birgitte_group }}"
-    groups: adm
+    # adm covers /var/log/nginx; the Trellis web group covers per-site
+    # /srv/www/<site>/logs/access.log (0640 web_user:web_group)
+    groups: "adm,{{ web_group | default('www-data') }}"
     system: true
     shell: /usr/sbin/nologin
     create_home: false

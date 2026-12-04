@@ -10,7 +10,9 @@ Ansible Galaxy as **`imagewize.birgitte`** (repo: `imagewize/birgitte-ansible-ro
 > generic, but this role's defaults (log-path derivation, allowlist, nftables
 > coexistence with ferm) assume a Trellis layout.
 
-The role creates an unprivileged `birgitte` user (in `adm` for log reads),
+The role creates an unprivileged `birgitte` user (in `adm` + the web group
+`www-data`, so it can read both `/var/log/nginx` and per-site
+`/srv/www/<site>/logs/access.log` at 0640),
 installs the birgitte package via pip, renders `/etc/birgitte/config.yaml`,
 creates the HMAC key (`0600`), installs the systemd unit, and enables + starts
 the service. Optionally installs Ollama + `ministral-3:3b` for on-box verdicts
