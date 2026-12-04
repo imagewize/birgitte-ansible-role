@@ -1,0 +1,22 @@
+---
+- name: birgitte | check for ollama binary
+  ansible.builtin.stat:
+    path: /usr/local/bin/ollama
+  register: birgitte_ollama_bin
+
+- name: birgitte | install ollama
+  ansible.builtin.shell: curl -fsSL https://ollama.com/install.sh | sh
+  args:
+    creates: /usr/local/bin/ollama
+  when: not birgitte_ollama_bin.stat.exists
+
+- name: birgitte | enable and start ollama
+  ansible.builtin.systemd:
+    name: ollama
+    enabled: true
+    state: started
+
+- name: birgitte | pull local verdict model
+  ansible.builtin.command: ollama pull {{ birgitte_ollama_model }}
+  register: birgitte_pull
+  changed_when: "'pulling manifest' in birgitte_pull.stdout"

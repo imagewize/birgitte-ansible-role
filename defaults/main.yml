@@ -1,0 +1,84 @@
+---
+# birgitte role defaults — override in group_vars/<env>/birgitte.yml
+# Secrets (birgitte_hmac_key, birgitte_webhook_url, birgitte_proxy_api_key)
+# belong in ansible-vault, never in plain group_vars.
+
+birgitte_user: birgitte
+birgitte_group: birgitte
+birgitte_config_dir: /etc/birgitte
+birgitte_state_dir: /var/lib/birgitte
+birgitte_config_file: "{{ birgitte_config_dir }}/config.yaml"
+birgitte_hmac_key_file: "{{ birgitte_config_dir }}/hmac.key"
+birgitte_hmac_key: ""  # vault var; if empty, a key is generated once and persisted
+
+# Package source: git repo by default; switch to "birgitte" when on PyPI
+birgitte_pip_spec: "git+https://github.com/jasperfrumau/birgitte.git"
+
+# watcher — empty means: derive one access.log per Trellis site
+# ({{ www_root }}/<site>/logs/access.log) in tasks. Set explicitly on
+# non-Trellis hosts or to watch a proxy log instead.
+birgitte_log_paths: []
+birgitte_ring_buffer_lines: 10000
+birgitte_rotation_check_interval_s: 5
+birgitte_poll_interval_s: 0.5
+
+# triage
+birgitte_triage_window_seconds: 60
+birgitte_triage_batch_max_lines: 50
+birgitte_triage_thresholds:
+  path_entropy: 4.5
+  ua_entropy: 4.0
+  requests_per_ip_per_window: 120
+  repeat_path_per_ip: 3
+  error_mix: 0.7
+  error_mix_min_requests: 5
+  suspicion_threshold: 1.0
+birgitte_onnx_model_path: null
+
+# gateway — mode: local | api | hybrid
+birgitte_gateway_mode: local
+birgitte_local_url: http://127.0.0.1:11434/v1   # Ollama/llama.cpp
+birgitte_api_url: http://127.0.0.1:4000          # LiteLLM-style proxy
+birgitte_model: ministral-3:3b
+birgitte_api_model: deepseek-chat
+birgitte_api_key_file: null                      # read by the proxy only, never the agent
+birgitte_gateway_timeout_s: 10
+birgitte_max_prompt_records: 50
+birgitte_api_price_per_million_tokens: 0.14
+birgitte_spend_cap_usd_monthly: 10
+
+# local model on this box (Ollama) — installs ollama and pulls the model
+birgitte_local_model: true
+birgitte_ollama_model: ministral-3:3b
+
+# api proxy (LiteLLM) — installed for api/hybrid modes when true; runs as a
+# separate user so the agent user can never read the upstream key
+birgitte_install_proxy: false
+birgitte_proxy_user: birgitte-proxy
+birgitte_proxy_group: birgitte-proxy
+birgitte_proxy_config_file: "{{ birgitte_config_dir }}/litellm.yaml"
+birgitte_proxy_port: 4000
+birgitte_proxy_upstream_base: https://router.requesty.ai/v1
+birgitte_proxy_api_key: ""                       # vault!
+
+# sanitizer
+birgitte_hash_ips: true
+birgitte_strip_cookies: true
+birgitte_drop_query_strings: true
+birgitte_drop_bodies: true
+
+# enforcement — dry-run until Phase 4 verification passes
+birgitte_enforcement_mode: dry-run
+birgitte_enforcement_target: nftables
+birgitte_block_ttl_seconds: 3600
+birgitte_allowlist_ips: "{{ ip_whitelist | default([]) }}"  # Trellis convention
+birgitte_audit_log: "{{ birgitte_state_dir }}/audit.log"
+
+# alerts
+birgitte_webhook_url: ""                         # vault!
+birgitte_alert_rate_limit_per_minute: 10
+birgitte_alert_digest: daily
+
+# agent
+birgitte_fail_open: true
+birgitte_log_level: INFO

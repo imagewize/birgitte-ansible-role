@@ -1,0 +1,9 @@
+# LiteLLM proxy config for birgitte api/hybrid mode. Holds the upstream key;
+# readable only by the birgitte-proxy user (0600). The birgitte agent itself
+# posts to http://127.0.0.1:{{ birgitte_proxy_port }} and never sees this file.
+model_list:
+  - model_name: {{ birgitte_api_model }}
+    litellm_params:
+      model: {{ birgitte_api_model }}
+      api_base: {{ birgitte_proxy_upstream_base }}
+      api_key: {{ birgitte_proxy_api_key }}

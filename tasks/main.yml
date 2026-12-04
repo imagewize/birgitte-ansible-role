@@ -1,0 +1,112 @@
+---
+- name: birgitte | create group
+  ansible.builtin.group:
+    name: "{{ birgitte_group }}"
+    system: true
+    state: present
+
+- name: birgitte | create unprivileged user (adm group = read access to nginx logs)
+  ansible.builtin.user:
+    name: "{{ birgitte_user }}"
+    group: "{{ birgitte_group }}"
+    groups: adm
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+    state: present
+
+- name: birgitte | create config and state dirs
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ birgitte_config_dir }}", owner: root, group: "{{ birgitte_group }}", mode: "0750" }
+    - { path: "{{ birgitte_state_dir }}", owner: "{{ birgitte_user }}", group: "{{ birgitte_group }}", mode: "0750" }
+
+- name: birgitte | install package via pip
+  ansible.builtin.pip:
+    name: "{{ birgitte_pip_spec }}"
+    state: present
+    extra_args: --break-system-packages  # PEP 668 hosts (Debian 12+, Ubuntu 24.04+)
+
+- name: birgitte | install HMAC key from vault var
+  ansible.builtin.copy:
+    content: "{{ birgitte_hmac_key | b64encode }}"
+    dest: "{{ birgitte_hmac_key_file }}"
+    owner: "{{ birgitte_user }}"
+    group: "{{ birgitte_group }}"
+    mode: "0600"
+  no_log: true
+  when: birgitte_hmac_key | length > 0
+
+- name: birgitte | generate + persist HMAC key when no vault var given
+  block:
+    - name: birgitte | check for existing key
+      ansible.builtin.stat:
+        path: "{{ birgitte_hmac_key_file }}"
+      register: birgitte_hmac_file
+    - name: birgitte | generate key once (seed file persists it across runs)
+      ansible.builtin.copy:
+        content: "{{ lookup('ansible.builtin.password', birgitte_config_dir + '/.hmac.seed', length=48, chars='ascii_letters,digits') | b64encode }}"
+        dest: "{{ birgitte_hmac_key_file }}"
+        owner: "{{ birgitte_user }}"
+        group: "{{ birgitte_group }}"
+        mode: "0600"
+      no_log: true
+      when: not birgitte_hmac_file.stat.exists
+    - name: birgitte | lock down the seed file
+      ansible.builtin.file:
+        path: "{{ birgitte_config_dir }}/.hmac.seed"
+        owner: root
+        group: root
+        mode: "0600"
+      when: not birgitte_hmac_file.stat.exists
+
+- name: birgitte | derive per-site log paths (as JSON) when birgitte_log_paths is empty
+  when: birgitte_log_paths | length == 0
+  ansible.builtin.set_fact:
+    birgitte_log_paths: >-
+      {% set ns = namespace(paths=[]) %}
+      {% for site in (wordpress_sites | default({})).keys() %}
+      {% set ns.paths = ns.paths + [www_root | default('/srv/www') ~ '/' ~ site ~ '/logs/access.log'] %}
+      {% endfor %}
+      {{ ns.paths | to_json }}
+
+- name: birgitte | render config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: "{{ birgitte_config_file }}"
+    owner: root
+    group: "{{ birgitte_group }}"
+    mode: "0640"
+  notify: restart birgitte
+
+- name: birgitte | install systemd unit
+  ansible.builtin.template:
+    src: birgitte.service.j2
+    dest: /etc/systemd/system/birgitte.service
+    mode: "0644"
+  register: birgitte_unit
+  notify: restart birgitte
+
+- name: birgitte | daemon-reload when the unit changed
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: birgitte_unit.changed
+
+- name: birgitte | enable and start birgitte
+  ansible.builtin.systemd:
+    name: birgitte
+    enabled: true
+    state: started
+
+- name: birgitte | local model via Ollama
+  ansible.builtin.include_tasks: local_model.yml
+  when: birgitte_local_model | bool
+
+- name: birgitte | API proxy (LiteLLM) for api/hybrid modes
+  ansible.builtin.include_tasks: proxy.yml
+  when: birgitte_gateway_mode in ['api', 'hybrid'] and birgitte_install_proxy | bool

@@ -1,0 +1,25 @@
+---
+galaxy_info:
+  role_name: birgitte
+  namespace: imagewize
+  author: Imagewize
+  description: >-
+    birgitte — AI sentry for nginx access logs on Trellis servers. Tails
+    per-site access logs, triages locally, escalates suspicious batches to a
+    verdict model (local Mistral via Ollama by default, or a capped API via a
+    local proxy), and enforces verdicts deterministically (dry-run by default).
+  license: MIT
+  min_ansible_version: "2.14"
+  platforms:
+    - name: Ubuntu
+      versions: [jammy, noble]
+    - name: Debian
+      versions: [bookworm, trixie]
+  galaxy_tags:
+    - trellis
+    - wordpress
+    - nginx
+    - security
+    - logs
+    - roots
+dependencies: []

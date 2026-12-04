@@ -1,0 +1,17 @@
+[Unit]
+Description=birgitte LiteLLM proxy (holds the upstream API key)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ birgitte_proxy_user }}
+Group={{ birgitte_proxy_group }}
+ExecStart=/usr/local/bin/litellm --config {{ birgitte_proxy_config_file }} --port {{ birgitte_proxy_port }}
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

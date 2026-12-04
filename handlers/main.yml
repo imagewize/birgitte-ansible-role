@@ -1,0 +1,10 @@
+---
+- name: restart birgitte
+  ansible.builtin.systemd:
+    name: birgitte
+    state: restarted
+
+- name: restart litellm proxy
+  ansible.builtin.systemd:
+    name: birgitte-proxy
+    state: restarted

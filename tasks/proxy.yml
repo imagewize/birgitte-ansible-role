@@ -1,0 +1,52 @@
+---
+# The proxy runs as its own user so the birgitte agent user can never read
+# the upstream API key, even though both live on the same host.
+- name: birgitte | create proxy group + user
+  ansible.builtin.group:
+    name: "{{ birgitte_proxy_group }}"
+    system: true
+    state: present
+
+- name: birgitte | create proxy user
+  ansible.builtin.user:
+    name: "{{ birgitte_proxy_user }}"
+    group: "{{ birgitte_proxy_group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+    state: present
+
+- name: birgitte | install LiteLLM proxy
+  ansible.builtin.pip:
+    name: "litellm[proxy]"
+    state: present
+    extra_args: --break-system-packages
+
+- name: birgitte | render LiteLLM proxy config (holds the upstream key)
+  ansible.builtin.template:
+    src: litellm-config.yaml.j2
+    dest: "{{ birgitte_proxy_config_file }}"
+    owner: "{{ birgitte_proxy_user }}"
+    group: "{{ birgitte_proxy_group }}"
+    mode: "0600"
+  no_log: true
+  notify: restart litellm proxy
+
+- name: birgitte | install LiteLLM proxy systemd unit
+  ansible.builtin.template:
+    src: litellm-proxy.service.j2
+    dest: /etc/systemd/system/birgitte-proxy.service
+    mode: "0644"
+  register: birgitte_proxy_unit
+  notify: restart litellm proxy
+
+- name: birgitte | daemon-reload when the proxy unit changed
+  ansible.builtin.systemd:
+    daemon_reload: true
+  when: birgitte_proxy_unit.changed
+
+- name: birgitte | enable and start LiteLLM proxy
+  ansible.builtin.systemd:
+    name: birgitte-proxy
+    enabled: true
+    state: started
