@@ -14,9 +14,11 @@ meta/        role_name birgitte, namespace imagewize, MIT
 defaults/    every config var; log paths default to per-site
              {{ www_root }}/<site>/logs/access.log from wordpress_sites;
              allowlist defaults to ip_whitelist
-tasks/       user/dirs/pip/key/config/unit/enable + local_model.yml + proxy.yml
-templates/   config.yaml.j2, birgitte.service.j2, litellm proxy unit+config
-handlers/    restart birgitte
+tasks/       user/dirs/pip/key/config/unit/enable + local_model.yml +
+             proxy.yml (LiteLLM) + nginx_proxy.yml (birgitte_proxy_type: nginx)
+templates/   config.yaml.j2, birgitte.service.j2, litellm proxy unit+config,
+             nginx-proxy.conf.j2
+handlers/    restart birgitte, restart litellm proxy, reload nginx for birgitte
 ```
 
 ## Rules
@@ -24,6 +26,9 @@ handlers/    restart birgitte
 - Secrets only via vault vars (`birgitte_hmac_key`, `birgitte_webhook_url`,
   `birgitte_proxy_api_key`) — never in defaults or templates; defaults stay
   `""` (empty HMAC key = the role generates and persists one at 0600).
+- The verdict proxy (LiteLLM or nginx) must listen on loopback only: the agent
+  sends no auth header, so exposing it lets anyone reach the upstream quota.
+  `birgitte_proxy_bind` is asserted loopback; the nginx block binds 127.0.0.1.
 - Keep Trellis conventions: derive log paths from `wordpress_sites` when
   `birgitte_log_paths` is empty; allowlist from `ip_whitelist`.
 - The systemd unit stays hardened (`NoNewPrivileges`, `ProtectSystem=strict`,
