@@ -221,6 +221,21 @@ spared and you will see no enforcement. Details, expected output and
 troubleshooting: [OPERATIONS.md](https://github.com/imagewize/birgitte/blob/main/docs/OPERATIONS.md)
 in the agent repo.
 
+### Tuning triage: skip signals fail2ban already covers
+
+On Trellis, fail2ban bans wp-login brute force at six hits and nginx returns 444
+on xmlrpc. Birgitte would still flag three wp-login hits (and spend a verdict
+call on them), so you can tell it to ignore those mild signals (needs birgitte
+>= 0.5.0):
+
+```yaml
+birgitte_triage_ignore_mild_paths: [wp-login, xmlrpc]
+```
+
+Names: `wp-login`, `xmlrpc`, `phpmyadmin`, `admin-probe`, `php-probe`,
+`injection`. Critical paths (`.env`, `.git`, `wp-config`, ...) are never
+ignored. Default is empty (unchanged behaviour).
+
 ### Securing the proxy
 
 - The agent only talks to a loopback URL and sends no auth header, so the

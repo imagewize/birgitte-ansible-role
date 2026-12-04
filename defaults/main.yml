@@ -13,7 +13,7 @@ birgitte_hmac_key: ""  # vault var; if empty, a key is generated once and persis
 
 # Package source: the git repo pinned to a release tag (never track main);
 # switch to "birgitte==<version>" when on PyPI
-birgitte_pip_spec: "git+https://github.com/imagewize/birgitte.git@v0.3.0"
+birgitte_pip_spec: "git+https://github.com/imagewize/birgitte.git@v0.5.0"
 
 # watcher — empty means: derive one access.log per Trellis site
 # ({{ www_root }}/<site>/logs/access.log) in tasks. Set explicitly on
@@ -34,6 +34,10 @@ birgitte_triage_thresholds:
   error_mix: 0.7
   error_mix_min_requests: 5
   suspicion_threshold: 1.0
+# mild path signals that score nothing (birgitte >= 0.5.0), e.g. [wp-login, xmlrpc]
+# when fail2ban's wp-login jail and an nginx 444 on xmlrpc already cover them.
+# Empty = unchanged behaviour; the key is only written to the config when set.
+birgitte_triage_ignore_mild_paths: []
 
 # gateway — mode: local | api | hybrid
 birgitte_gateway_mode: local
@@ -106,6 +110,9 @@ birgitte_audit_log: "{{ birgitte_state_dir }}/audit.log"
 # (ip filter) and fail2ban never clash with birgitte's blocks
 birgitte_nft_table: birgitte
 birgitte_nft_input_priority: -10
+# ports a block drops (tcp+udp) from the offender; SSH stays reachable (birgitte >= 0.4.0).
+# [] = drop all traffic from a blocked address.
+birgitte_block_ports: [80, 443]
 # install the nftables package (nft CLI) when target is nftables
 birgitte_install_nftables: true
 

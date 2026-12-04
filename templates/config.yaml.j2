@@ -15,6 +15,9 @@ triage:
 {% for key, value in birgitte_triage_thresholds.items() %}
     {{ key }}: {{ value }}
 {% endfor %}
+{% if birgitte_triage_ignore_mild_paths | length > 0 %}
+  ignore_mild_paths: {{ birgitte_triage_ignore_mild_paths | to_json }}
+{% endif %}
 
 gateway:
   mode: {{ birgitte_gateway_mode }}
@@ -46,6 +49,7 @@ enforcement:
   audit_log: {{ birgitte_audit_log }}
   nft_table: {{ birgitte_nft_table }}
   nft_input_priority: {{ birgitte_nft_input_priority }}
+  block_ports: {{ birgitte_block_ports | to_json }}
 
 alerts:
   webhook_url: {{ birgitte_webhook_url | to_json }}
