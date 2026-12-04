@@ -1,0 +1,69 @@
+# AGENTS.md — imagewize.birgitte (Ansible role)
+
+House rules for working on this role. The role installs the `birgitte` agent
+(github.com/imagewize/birgitte) onto Trellis-managed servers: unprivileged
+user in `adm`, pip install of the package, HMAC key at 0600, config +
+systemd unit, and either an Ollama local model or a LiteLLM proxy for
+api/hybrid gateway modes. It is consumed through the Trellis `galaxy.yml`
+(pinned `src:` + `version:`) — never vendored into a Trellis repo.
+
+## Layout
+
+```
+meta/        role_name birgitte, namespace imagewize, MIT
+defaults/    every config var; log paths default to per-site
+             {{ www_root }}/<site>/logs/access.log from wordpress_sites;
+             allowlist defaults to ip_whitelist
+tasks/       user/dirs/pip/key/config/unit/enable + local_model.yml + proxy.yml
+templates/   config.yaml.j2, birgitte.service.j2, litellm proxy unit+config
+handlers/    restart birgitte
+```
+
+## Rules
+
+- Secrets only via vault vars (`birgitte_hmac_key`, `birgitte_webhook_url`,
+  `birgitte_proxy_api_key`) — never in defaults or templates; defaults stay
+  `""` (empty HMAC key = the role generates and persists one at 0600).
+- Keep Trellis conventions: derive log paths from `wordpress_sites` when
+  `birgitte_log_paths` is empty; allowlist from `ip_whitelist`.
+- The systemd unit stays hardened (`NoNewPrivileges`, `ProtectSystem=strict`,
+  read-only FS except the state dir). The only capability granted is
+  `CAP_NET_ADMIN` (ambient + bounding set) so live mode can manage the
+  agent's own `inet birgitte` nftables table.
+- `birgitte_enforcement_mode` ships as `dry-run`; flipping a server to `live`
+  is a per-environment group_vars decision, only after the on-server attack
+  replay passes.
+- The role installs the `nftables` package when
+  `birgitte_enforcement_target == 'nftables'`.
+
+## Testing
+
+Render check (no server needed): render `templates/config.yaml.j2` and
+`templates/birgitte.service.j2` with jinja2, `yaml.safe_load` the config.
+
+Real test: in a Trellis project on a feature branch (on this machine:
+`~/code/imagewize.com`, trellis dir on branch `birgitte-wiring`), wire
+`galaxy.yml` (pinned entry) + a guarded role line in BOTH `server.yml` and
+`dev.yml` (`when: birgitte_enabled | default(false)`, tags `[birgitte]`) +
+`group_vars/all/birgitte.yml` (vault placeholders) and enable it for the
+environment you test. Then, from the trellis dir:
+
+```
+trellis provision --tags birgitte development   # options BEFORE the env arg
+```
+
+The trellis CLI rejects `provision development --tags …` with "too many
+arguments". It installs the galaxy roles into `vendor/roles` itself, and with
+Lima it generates the inventory at `.trellis/lima/inventory` — don't hand-edit
+`hosts/development` for Lima VMs.
+
+Verify in the VM (`trellis vm shell <project>` from the site dir):
+`systemctl status birgitte`, `journalctl -u birgitte --no-pager | tail`, seed
+an attack line into a site `access.log`, then check `/var/lib/birgitte/audit.log`
+for the dry-run enforcement action.
+
+## Publishing
+
+Push `main` + tag (e.g. `v1.0.0`), then import on galaxy.ansible.com →
+Galaxy role `imagewize.birgitte`. Afterwards Trellis `galaxy.yml` entries can
+use `src: imagewize.birgitte` instead of the git URL.
