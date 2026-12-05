@@ -3,6 +3,17 @@
 Role versions are git tags (`vX.Y.Z`); the agent package pin lives in
 `defaults/main.yml` as `birgitte_pip_spec`.
 
+## v1.6.2 — 2026-12-05
+
+### Fixed
+
+- The nginx proxy block used a literal host in `proxy_pass`, which nginx resolves
+  at startup. When DNS was down during a restart, nginx refused to start
+  (`host not found in upstream "api.mistral.ai"`) and every site on the box went
+  down (imagewize.com, 2026-12-05). The upstream is now set through a variable
+  with a `resolver`, so it is looked up per request. New var
+  `birgitte_nginx_resolver` (default `127.0.0.53 valid=30s ipv6=off`).
+
 ## v1.6.1 — 2026-12-05
 
 ### Fixed
