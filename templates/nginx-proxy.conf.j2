@@ -10,7 +10,12 @@ server {
 
     location = /chat/completions {
         limit_except POST { deny all; }
-        proxy_pass {{ birgitte_nginx_upstream | regex_replace('/+$', '') }}/v1/chat/completions;
+        # Resolve the provider per request, not at nginx start: a literal host in
+        # proxy_pass is resolved at startup, and a DNS blip then fails the whole
+        # nginx (taking every site down). A variable defers it to this resolver.
+        resolver {{ birgitte_nginx_resolver }};
+        set $birgitte_upstream "{{ birgitte_nginx_upstream | regex_replace('/+$', '') }}/v1/chat/completions";
+        proxy_pass $birgitte_upstream;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
         proxy_set_header Accept-Encoding "";
