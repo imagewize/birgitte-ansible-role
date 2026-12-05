@@ -3,6 +3,18 @@
 Role versions are git tags (`vX.Y.Z`); the agent package pin lives in
 `defaults/main.yml` as `birgitte_pip_spec`.
 
+## v1.5.1 — 2026-12-05
+
+### Fixed
+
+- Pins birgitte `v0.5.4`. With 0.5.3 the documented dev override
+  `birgitte_alert_email_sendmail_path: "{{ mailpit_install_dir }}/mailpit sendmail"`
+  failed (`No such file or directory`) because the value was run as a single
+  path, and mailpit's sendmail also rejects the `-oi` flag; no dev alert mail
+  was delivered. birgitte 0.5.4 splits the value shell-style and omits `-oi`
+  for mailpit. Production (`/usr/sbin/sendmail`) is unaffected. Dev needs
+  >= 0.5.4 for the mailpit override to deliver.
+
 ## v1.5.0 — 2026-12-05
 
 ### Added
