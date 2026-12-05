@@ -281,7 +281,8 @@ installs `msmtp-mta`, so `/usr/sbin/sendmail` already relays via
 # group_vars/development/birgitte.yml — dev uses the mailpit catcher instead
 # of the prod relay:
 birgitte_alert_email_sendmail_path: "{{ mailpit_install_dir | default('/opt/mailpit') }}/mailpit sendmail"
-# then read the mail at http://<dev-vm>:8025
+# then read the mail at http://<dev-vm>:8025 (needs birgitte >= 0.5.4: earlier
+# versions cannot run a sendmail_path that carries arguments)
 ```
 
 ### Upgrading from role v1.0.0 (birgitte 0.1 → 0.2)
