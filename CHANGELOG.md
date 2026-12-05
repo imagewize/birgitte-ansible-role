@@ -1,0 +1,49 @@
+# Changelog
+
+Role versions are git tags (`vX.Y.Z`); the agent package pin lives in
+`defaults/main.yml` as `birgitte_pip_spec`.
+
+## v1.5.0 — 2026-12-05
+
+### Added
+
+- `alerts.email.*` is rendered into the managed `config.yaml` (birgitte >= 0.5.3,
+  Phase 5 email alerting): plain-text alerts (severity gate + rate limit) and
+  the daily/weekly digest go through the server's own MTA via
+  `birgitte_alert_email_sendmail_path` (default `/usr/sbin/sendmail` — on
+  Trellis servers that is msmtp-mta from the msmtp role, relaying via
+  `mail_smtp_server`). No external service, key, or account.
+- Defaults follow the project's mail conventions: `birgitte_alert_email_to`
+  defaults to `mail_admin`, `birgitte_alert_email_from` to
+  `birgitte@{{ mail_hostname }}`, `min_severity: high`,
+  `subject_prefix: "[birgitte]"`; rate limit `birgitte_alert_rate_limit_per_minute`,
+  digest `birgitte_alert_digest: daily`. Dev environments override
+  `birgitte_alert_email_sendmail_path` to mailpit's sendmail (see the site
+  repo's `group_vars/development/birgitte.yml`) so dev alerts land in the
+  local mailpit catcher, not the prod relay.
+- Pins birgitte `v0.5.3`. Rendering the `alerts.email` block is safe even while
+  an older birgitte is pinned: `birgitte check` accepts unknown keys, so the
+  block is ignored until the pin moves.
+
+## v1.4.2 — 2026-12-05
+
+- Pins birgitte v0.5.2 (audit `ip_reasons` merged per signal; already-blocked
+  IPs are not re-judged every window).
+
+## v1.4.1 — 2026-12-05
+
+- Pins birgitte v0.5.1 (`--version` read from package metadata, no drift).
+
+## v1.4.0 — 2026-12-05
+
+- Pins birgitte v0.5.0 (blocks drop web ports 80/443 only, so SSH stays
+  reachable; `birgitte_triage_ignore_mild_paths`).
+
+## v1.3.0 — 2026-12-04
+
+- Pins birgitte v0.3.0 (runtime usage tracking, `birgitte usage`, spend-cap
+  settings).
+
+## v1.2.2 — 2026-12-04
+
+- Restart birgitte when the installed package changes.
