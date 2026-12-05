@@ -55,6 +55,13 @@ alerts:
   webhook_url: {{ birgitte_webhook_url | to_json }}
   rate_limit_per_minute: {{ birgitte_alert_rate_limit_per_minute }}
   digest: {{ birgitte_alert_digest }}
+  email:
+    enabled: {{ birgitte_alert_email_enabled | lower }}
+    to: {{ birgitte_alert_email_to | to_json }}
+    from: {{ birgitte_alert_email_from | to_json }}
+    sendmail_path: {{ birgitte_alert_email_sendmail_path | to_json }}
+    min_severity: {{ birgitte_alert_email_min_severity }}
+    subject_prefix: {{ birgitte_alert_email_subject_prefix | to_json }}
 
 agent:
   log_level: {{ birgitte_log_level }}

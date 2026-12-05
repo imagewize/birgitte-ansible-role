@@ -117,9 +117,22 @@ birgitte_block_ports: [80, 443]
 birgitte_install_nftables: true
 
 # alerts
-birgitte_webhook_url: ""                         # vault!
-birgitte_alert_rate_limit_per_minute: 10
-birgitte_alert_digest: daily
+birgitte_webhook_url: ""                         # vault! (webhook notifier not implemented yet)
+birgitte_alert_rate_limit_per_minute: 10         # sliding window, caps emailed alerts
+birgitte_alert_digest: daily                     # off | daily | weekly — emailed digest (needs email enabled)
+# Email alerting (birgitte >= 0.5.3) goes through the server's own MTA: no
+# external service, key, or account. On Trellis servers the msmtp role installs
+# msmtp-mta, so /usr/sbin/sendmail already relays via mail_smtp_server — point
+# `to` at the project admin address (mail_admin) and let msmtp's
+# allow_from_override carry the From. On dev (mailpit role), override
+# birgitte_alert_email_sendmail_path to "{{ mailpit_install_dir }}/mailpit sendmail"
+# so dev alerts land in the local mailpit catcher instead of the prod relay.
+birgitte_alert_email_enabled: true
+birgitte_alert_email_to: "{{ mail_admin | default('root@localhost') }}"
+birgitte_alert_email_from: "birgitte@{{ mail_hostname | default('localhost') }}"
+birgitte_alert_email_sendmail_path: /usr/sbin/sendmail
+birgitte_alert_email_min_severity: high          # low | medium | high | critical
+birgitte_alert_email_subject_prefix: "[birgitte]"
 
 # agent
 birgitte_log_level: INFO   # DEBUG | INFO | WARNING | ERROR
