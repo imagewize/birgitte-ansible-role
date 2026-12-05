@@ -264,6 +264,26 @@ once the package is on PyPI. The rendered config is validated with
 `birgitte check` before it replaces the live one, so a bad value fails the
 provision instead of crash-looping the service.
 
+### Email alerts (birgitte >= 0.5.3)
+
+Alerts and the daily/weekly digest are emailed through the server's own MTA —
+no external service, key, or account. On Trellis servers the `msmtp` role
+installs `msmtp-mta`, so `/usr/sbin/sendmail` already relays via
+`mail_smtp_server`; the role therefore defaults `birgitte_alert_email_to` to
+`mail_admin` and `birgitte_alert_email_from` to `birgitte@<mail_hostname>`
+(msmtp's `allow_from_override` carries the From). Severity gate:
+`birgitte_alert_email_min_severity` (default `high`); rate limit:
+`birgitte_alert_rate_limit_per_minute`; digest: `birgitte_alert_digest`.
+
+```yaml
+# group_vars/production/birgitte.yml — nothing needed beyond defaults on a
+# stock Trellis server (mail_admin + msmtp are already set in mail.yml)
+# group_vars/development/birgitte.yml — dev uses the mailpit catcher instead
+# of the prod relay:
+birgitte_alert_email_sendmail_path: "{{ mailpit_install_dir | default('/opt/mailpit') }}/mailpit sendmail"
+# then read the mail at http://<dev-vm>:8025
+```
+
 ### Upgrading from role v1.0.0 (birgitte 0.1 → 0.2)
 
 - Delete `birgitte_strip_cookies`, `birgitte_drop_bodies`, `birgitte_fail_open`

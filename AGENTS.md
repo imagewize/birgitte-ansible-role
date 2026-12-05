@@ -29,6 +29,11 @@ handlers/    restart birgitte, restart litellm proxy, reload nginx for birgitte
 - The verdict proxy (LiteLLM or nginx) must listen on loopback only: the agent
   sends no auth header, so exposing it lets anyone reach the upstream quota.
   `birgitte_proxy_bind` is asserted loopback; the nginx block binds 127.0.0.1.
+- Keep Trellis conventions: email alerting reuses the project's mail setup —
+  `birgitte_alert_email_to` defaults to `mail_admin`, `from` to
+  `birgitte@<mail_hostname>`, and `sendmail_path` to `/usr/sbin/sendmail`
+  (msmtp-mta from the msmtp role relays via `mail_smtp_server`). Per-env
+  override for dev: mailpit's sendmail. Never add a second mail relay config.
 - Keep Trellis conventions: derive log paths from `wordpress_sites` when
   `birgitte_log_paths` is empty; allowlist from `ip_whitelist`.
 - The systemd unit stays hardened (`NoNewPrivileges`, `ProtectSystem=strict`,
