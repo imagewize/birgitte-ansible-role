@@ -285,6 +285,25 @@ birgitte_alert_email_sendmail_path: "{{ mailpit_install_dir | default('/opt/mail
 # versions cannot run a sendmail_path that carries arguments)
 ```
 
+### Webhook alerts (birgitte >= 0.6.0)
+
+Slack, Telegram or a generic JSON endpoint get the same severity-gated,
+rate-limited events as email. Setting the vault var `birgitte_webhook_url`
+turns it on (`birgitte_webhook_enabled` follows it); the URL must be https and
+is never logged by birgitte.
+
+```yaml
+birgitte_webhook_url: !vault |        # Slack incoming webhook, or for Telegram
+  $ANSIBLE_VAULT;...                  # https://api.telegram.org/bot<TOKEN>/sendMessage
+birgitte_webhook_kind: slack          # slack | telegram | generic
+birgitte_webhook_min_severity: high
+# birgitte_webhook_chat_id: "123456"  # telegram only, required for that kind
+```
+
+The text carries the one-line event summary, which for enforcement events
+includes the offending IP. Leave dev without a URL (the default): dev alerts go
+to mailpit by email only.
+
 ### Upgrading from role v1.0.0 (birgitte 0.1 → 0.2)
 
 - Delete `birgitte_strip_cookies`, `birgitte_drop_bodies`, `birgitte_fail_open`

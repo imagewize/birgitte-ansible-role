@@ -3,6 +3,23 @@
 Role versions are git tags (`vX.Y.Z`); the agent package pin lives in
 `defaults/main.yml` as `birgitte_pip_spec`.
 
+## v1.6.0 — 2026-12-05
+
+### Added
+
+- Webhook alerting (birgitte >= 0.6.0; pins `v0.6.0`): `alerts.webhook.*` is
+  rendered from new vars `birgitte_webhook_{enabled,kind,min_severity,chat_id,timeout_s}`.
+  `birgitte_webhook_enabled` follows `birgitte_webhook_url`, so setting the vault
+  URL turns Slack/Telegram/generic alerts on and an empty URL (the default)
+  leaves them off. Production-only by convention; dev stays email to mailpit.
+
+### Changed
+
+- The config render task sets `diff: false` so `-v --diff` runs do not print the
+  webhook URL (a secret; a Telegram bot token is in the path).
+- Template header comment now says where the webhook URL actually lives
+  (vault var rendered into the `root:birgitte 0640` config).
+
 ## v1.5.1 — 2026-12-05
 
 ### Fixed

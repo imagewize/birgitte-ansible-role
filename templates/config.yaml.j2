@@ -1,5 +1,6 @@
 # Managed by Ansible (imagewize.birgitte role). Local edits will be overwritten.
-# Secrets never belong here — hmac key / webhook / proxy key live in 0600 files or vault.
+# Secrets: hmac key and proxy key live in 0600 files or vault. alerts.webhook_url is
+# rendered from a vault var into this root:birgitte 0640 file (the agent must read it).
 
 watcher:
   # birgitte_log_paths is a real list when set in vars, a JSON string when derived
@@ -53,6 +54,12 @@ enforcement:
 
 alerts:
   webhook_url: {{ birgitte_webhook_url | to_json }}
+  webhook:
+    enabled: {{ birgitte_webhook_enabled | bool | lower }}
+    kind: {{ birgitte_webhook_kind }}
+    min_severity: {{ birgitte_webhook_min_severity }}
+    chat_id: {{ birgitte_webhook_chat_id | string | to_json }}
+    timeout_s: {{ birgitte_webhook_timeout_s }}
   rate_limit_per_minute: {{ birgitte_alert_rate_limit_per_minute }}
   digest: {{ birgitte_alert_digest }}
   email:
