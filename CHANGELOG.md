@@ -3,6 +3,15 @@
 Role versions are git tags (`vX.Y.Z`); the agent package pin lives in
 `defaults/main.yml` as `birgitte_pip_spec`.
 
+## v1.6.1 — 2026-12-05
+
+### Fixed
+
+- v1.6.0 put `diff: false` inside the `template` module's arguments, which
+  Ansible rejects (`Unsupported parameters for (ansible.legacy.copy) module:
+  diff`), so the config render task failed on every provision. It is now a task
+  keyword, as intended. Skip v1.6.0.
+
 ## v1.6.0 — 2026-12-05
 
 ### Added
