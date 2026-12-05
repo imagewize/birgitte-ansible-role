@@ -13,7 +13,7 @@ birgitte_hmac_key: ""  # vault var; if empty, a key is generated once and persis
 
 # Package source: the git repo pinned to a release tag (never track main);
 # switch to "birgitte==<version>" when on PyPI
-birgitte_pip_spec: "git+https://github.com/imagewize/birgitte.git@v0.5.4"
+birgitte_pip_spec: "git+https://github.com/imagewize/birgitte.git@v0.6.0"
 
 # watcher — empty means: derive one access.log per Trellis site
 # ({{ www_root }}/<site>/logs/access.log) in tasks. Set explicitly on
@@ -117,8 +117,18 @@ birgitte_block_ports: [80, 443]
 birgitte_install_nftables: true
 
 # alerts
-birgitte_webhook_url: ""                         # vault! (webhook notifier not implemented yet)
-birgitte_alert_rate_limit_per_minute: 10         # sliding window, caps emailed alerts
+# Webhook alerting (birgitte >= 0.6.0): Slack incoming-webhook URL, or for Telegram
+# https://api.telegram.org/bot<TOKEN>/sendMessage. The URL is a SECRET — set it from
+# vault; https only. Setting it turns the webhook on (enabled follows it); leave it
+# empty for no webhook. The config file is root:birgitte 0640, and the render task
+# hides its diff so the URL stays out of `-v --diff` output.
+birgitte_webhook_url: ""                         # vault!
+birgitte_webhook_enabled: "{{ birgitte_webhook_url | length > 0 }}"
+birgitte_webhook_kind: slack                     # slack | telegram | generic
+birgitte_webhook_min_severity: high              # low | medium | high | critical
+birgitte_webhook_chat_id: ""                     # telegram only (required for kind telegram)
+birgitte_webhook_timeout_s: 10
+birgitte_alert_rate_limit_per_minute: 10         # sliding window, caps alerts per channel (email, webhook)
 birgitte_alert_digest: daily                     # off | daily | weekly — emailed digest (needs email enabled)
 # Email alerting (birgitte >= 0.5.3) goes through the server's own MTA: no
 # external service, key, or account. On Trellis servers the msmtp role installs

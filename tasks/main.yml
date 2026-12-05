@@ -121,6 +121,7 @@
     owner: root
     group: "{{ birgitte_group }}"
     mode: "0640"
+    diff: false  # the rendered config can hold the webhook URL (a secret)
     # a config the agent rejects fails the provision instead of crash-looping the unit
     validate: /usr/local/bin/birgitte check --config %s
   notify: restart birgitte
