@@ -3,6 +3,13 @@
 Role versions are git tags (`vX.Y.Z`); the agent package pin lives in
 `defaults/main.yml` as `birgitte_pip_spec`.
 
+## v1.6.3 — 2026-12-06
+
+### Changed
+
+- Pins birgitte `v0.6.1`: alert emails are now a readable summary (headline,
+  fact table, would-run command) with the raw event JSON kept at the bottom.
+
 ## v1.6.2 — 2026-12-05
 
 ### Fixed
