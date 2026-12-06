@@ -3,6 +3,17 @@
 Role versions are git tags (`vX.Y.Z`); the agent package pin lives in
 `defaults/main.yml` as `birgitte_pip_spec`.
 
+## v1.7.0 — 2026-12-06
+
+### Added
+
+- `birgitte_allowlist_self` (default `true`): the rendered allowlist now also holds
+  this host's own non-loopback, non-link-local IPv4/IPv6 addresses, and the run
+  prints which were added. birgitte only auto-protects loopback and private ranges,
+  so on production the server's own IPv6 was flagged (tool UA, `.env`/`.git`) and
+  would have been blocked from itself in live mode. Skipped when
+  `birgitte_allowlist_ips` is a string; set `false` to opt out.
+
 ## v1.6.3 — 2026-12-06
 
 ### Changed

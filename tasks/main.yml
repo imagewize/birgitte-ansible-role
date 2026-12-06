@@ -114,6 +114,27 @@
       {% endfor %}
       {{ ns.paths | to_json }}
 
+- name: birgitte | build the effective allowlist (adds this host's own addresses)
+  ansible.builtin.set_fact:
+    birgitte_allowlist_effective: >-
+      {{ birgitte_allowlist_ips
+         if (birgitte_allowlist_ips is string or not (birgitte_allowlist_self | bool))
+         else ((birgitte_allowlist_ips
+                + (ansible_facts.all_ipv4_addresses | default([]) | reject('match', '^127[.]') | list)
+                + (ansible_facts.all_ipv6_addresses | default([]) | reject('match', '^(::1$|fe80:)') | list))
+               | unique | list) }}
+
+- name: birgitte | note which host addresses were allowlisted
+  ansible.builtin.debug:
+    msg: >-
+      birgitte allowlist also covers this host's own addresses
+      ({{ birgitte_allowlist_effective | difference(birgitte_allowlist_ips) | join(', ') }}),
+      so it can never block the server's own traffic. Set birgitte_allowlist_self: false to opt out.
+  when:
+    - birgitte_allowlist_effective is not string
+    - birgitte_allowlist_ips is not string
+    - (birgitte_allowlist_effective | difference(birgitte_allowlist_ips)) | length > 0
+
 - name: birgitte | render config
   diff: false  # the rendered config can hold the webhook URL (a secret)
   ansible.builtin.template:

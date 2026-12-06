@@ -252,6 +252,17 @@ ignored. Default is empty (unchanged behaviour).
   spend limit and `birgitte_spend_cap_usd_monthly` as the backstop.
 - Check after provisioning: `ss -ltnp | grep 4000` must show `127.0.0.1:4000`.
 
+## Allowlist and this server's own IPs
+
+`birgitte_allowlist_ips` (default: Trellis `ip_whitelist`) lists addresses that are
+never blocked. birgitte itself only protects loopback and private ranges, so in
+**live** mode a server that requests `.env`/`.git` over its own public address
+(a health check, a self-scan) would block itself for the TTL. Since v1.7.0 the role
+adds the host's own IPv4/IPv6 addresses (Ansible facts) to the rendered allowlist and
+prints which ones in the run output. Set `birgitte_allowlist_self: false` to opt out.
+Add your own home or VPN IPs to `birgitte_allowlist_ips` yourself; the role cannot
+know them.
+
 ## Key variables
 
 See `defaults/main.yml` — every `config.yaml` section is templated from a

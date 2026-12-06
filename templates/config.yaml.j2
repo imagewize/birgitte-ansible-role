@@ -46,7 +46,7 @@ enforcement:
   protect_private_ranges: {{ birgitte_protect_private_ranges | lower }}
   min_confidence: {{ birgitte_min_confidence }}
   fallback_min_ip_score: {{ birgitte_fallback_min_ip_score }}
-  allowlist_ips: {{ birgitte_allowlist_ips if (birgitte_allowlist_ips is string) else (birgitte_allowlist_ips | to_json) }}
+  allowlist_ips: {{ birgitte_allowlist_effective if (birgitte_allowlist_effective is string) else (birgitte_allowlist_effective | to_json) }}
   audit_log: {{ birgitte_audit_log }}
   nft_table: {{ birgitte_nft_table }}
   nft_input_priority: {{ birgitte_nft_input_priority }}
