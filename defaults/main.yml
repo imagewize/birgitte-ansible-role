@@ -108,6 +108,11 @@ birgitte_min_confidence: 0.7
 # reaches this
 birgitte_fallback_min_ip_score: 1.5
 birgitte_allowlist_ips: "{{ ip_whitelist | default([]) }}"  # Trellis convention
+# Also never block this host's own public addresses (from Ansible facts). birgitte
+# itself only auto-protects loopback and private ranges; without this a server that
+# probes itself (health check, self-scan) would be nft-blocked from itself in live
+# mode. Ignored when birgitte_allowlist_ips is a string.
+birgitte_allowlist_self: true
 birgitte_audit_log: "{{ birgitte_state_dir }}/audit.log"
 # nftables backend: dedicated table + input-hook priority, so ferm
 # (ip filter) and fail2ban never clash with birgitte's blocks
