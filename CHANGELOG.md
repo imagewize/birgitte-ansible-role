@@ -3,6 +3,14 @@
 Role versions are git tags (`vX.Y.Z`); the agent package pin lives in
 `defaults/main.yml` as `birgitte_pip_spec`.
 
+## v1.8.0 — 2026-12-07
+
+### Added
+
+- `birgitte_alert_ip_cooldown_seconds` (default `86400`, `0` = off): renders
+  `alerts.ip_cooldown_seconds`, so a scanner returning after its block expires
+  does not re-alert for 24 h. Pins birgitte to v0.7.0.
+
 ## v1.7.1 — 2026-12-07
 
 ### Changed

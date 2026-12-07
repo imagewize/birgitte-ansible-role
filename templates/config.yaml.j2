@@ -61,6 +61,7 @@ alerts:
     chat_id: {{ birgitte_webhook_chat_id | string | to_json }}
     timeout_s: {{ birgitte_webhook_timeout_s }}
   rate_limit_per_minute: {{ birgitte_alert_rate_limit_per_minute }}
+  ip_cooldown_seconds: {{ birgitte_alert_ip_cooldown_seconds }}
   digest: {{ birgitte_alert_digest }}
   email:
     enabled: {{ birgitte_alert_email_enabled | lower }}
