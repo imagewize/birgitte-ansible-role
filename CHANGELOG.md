@@ -3,6 +3,14 @@
 Role versions are git tags (`vX.Y.Z`); the agent package pin lives in
 `defaults/main.yml` as `birgitte_pip_spec`.
 
+## v1.7.1 — 2026-12-07
+
+### Changed
+
+- Pin birgitte to v0.6.2: one alert per incident. A verdict followed by enforcement
+  is no longer emailed or sent to the webhook separately, so a block produces one
+  email instead of two. No new role variables.
+
 ## v1.7.0 — 2026-12-06
 
 ### Added
