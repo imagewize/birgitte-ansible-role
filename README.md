@@ -4,6 +4,30 @@
 [![Birgitte](https://img.shields.io/github/v/release/imagewize/birgitte?label=birgitte)](https://github.com/imagewize/birgitte/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
 
+> **Status: archived (December 2026) — no further releases planned.**
+> A four-day review on the imagewize.com Trellis stack (birgitte 0.7.0, live
+> mode, Mistral Small 4) found nothing the existing layers did not already
+> stop. It blocked 132 times, 76 distinct IPs. Every block was a
+> sensitive-file sweep (`.env`, `.git`, `wp-config`) or `xmlrpc.php` repeats,
+> all of which nginx already refused (403/444) or served as harmless
+> responses. No sensitive file was ever served, and the 44 IPs that
+> fail2ban never banned got no sensitive content back (their only
+> probe-path 200s were an empty `wp-config.php` response and login pages).
+> It also blocks late (after roughly 60 requests) and adds an LLM
+> dependency, a service and a `CAP_NET_ADMIN` nftables table.
+>
+> **Use instead:** static nginx rules plus a fail2ban jail on 403/444
+> refusals — see the Trellis `nginx-includes/all/block-sensitive-files.conf.j2`
+> pattern (`return 444` for `wp-config*`, `debug.log` and dump/backup
+> extensions, on top of h5bp's `protect-system-files.conf`) and a jail with
+> `maxretry` ≈ 10 per 10 minutes on `(403|444)` responses.
+>
+> **Retiring it on a server:** set `birgitte_enabled: false` in group_vars
+> (that only stops the role from running), then on the host
+> `systemctl disable --now birgitte` and `nft delete table inet birgitte`
+> (stop the service first; deleting the table lifts every active block).
+> The role stays installable at its last tag for anyone who wants it.
+
 Ansible role that installs [Birgitte](https://github.com/imagewize/birgitte) —
 an AI sentry for nginx access logs — on **Roots Trellis** servers. Published to
 Ansible Galaxy as **`imagewize.birgitte`** (repo: `imagewize/birgitte-ansible-role`).
